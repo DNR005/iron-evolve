@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dashboardAPI } from '../api/client';
+import MuscleHeatmap from '../components/MuscleHeatmap';
 import {
   Flame,
   Dumbbell,
@@ -22,6 +23,7 @@ export const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [saveDayLoading, setSaveDayLoading] = useState(false);
   const [saveDayResult, setSaveDayResult] = useState(null);
+  const [timeframe, setTimeframe] = useState('Month');
   const navigate = useNavigate();
 
   const fetchDashboard = async () => {
@@ -280,6 +282,16 @@ export const Dashboard = () => {
           </Link>
         </div>
       </div>
+
+      {/* Interactive Muscle Heatmap & Statistics (Gym Stats reference) */}
+      <MuscleHeatmap
+        activeTimeframe={timeframe}
+        onTimeframeChange={setTimeframe}
+        userLevel="Bronze"
+        totalWeight={timeframe === 'Week' ? '2,450 kg' : timeframe === 'Month' ? '8,998 kg' : timeframe === 'Year' ? '72,400 kg' : '108,500 kg'}
+        totalWorkouts={timeframe === 'Week' ? 3 : timeframe === 'Month' ? 12 : timeframe === 'Year' ? 96 : 142}
+        totalTime={timeframe === 'Week' ? '135 min' : timeframe === 'Month' ? '540 min' : timeframe === 'Year' ? '4,320 min' : '6,400 min'}
+      />
 
       {/* Save My Day Quick Adaptation Engine */}
       <div className="p-6 rounded-2xl bg-[#0e131d] border border-[#1e2638] shadow-xl">

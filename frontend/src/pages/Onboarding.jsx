@@ -8,6 +8,8 @@ import {
   trainingAPI,
   nutritionAPI,
 } from '../api/client';
+import RulerPicker from '../components/RulerPicker';
+import MuscleSelector from '../components/MuscleSelector';
 import {
   User,
   FileText,
@@ -88,6 +90,7 @@ export const Onboarding = () => {
     training_location: 'commercial_gym',
     equipment: ['barbell', 'dumbbell', 'cable', 'machine', 'bodyweight'],
     injuries_limitations: '',
+    target_muscles: ['chest', 'back', 'biceps', 'shoulders'],
   });
 
   // Step 6: Nutrition Profile State
@@ -333,79 +336,152 @@ export const Onboarding = () => {
               </div>
               <div>
                 <h2 className="text-lg font-bold text-white font-mono">Personal Profile</h2>
-                <p className="text-xs text-zinc-400">Basic physical attributes used for metabolic estimations</p>
+                <p className="text-xs text-zinc-400">Interactive body metrics and metabolic baselines</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={profileData.full_name}
-                  onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
-                />
-              </div>
+            {/* Full Name */}
+            <div className="mb-6">
+              <label className="block text-xs font-mono uppercase text-zinc-400 mb-1.5">Full Name</label>
+              <input
+                type="text"
+                placeholder="Enter your name"
+                value={profileData.full_name}
+                onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm focus:border-red-500 focus:outline-none transition"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Biological Sex</label>
-                <select
-                  value={profileData.sex}
-                  onChange={(e) => setProfileData({ ...profileData, sex: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
+            {/* Circular Gender Badges (Image 1 Style) */}
+            <div className="mb-8">
+              <label className="block text-xs font-mono uppercase text-zinc-400 mb-3 text-center">
+                Select Biological Sex
+              </label>
+              <div className="flex justify-center items-center gap-6 sm:gap-10">
+                {/* Male Card */}
+                <button
+                  type="button"
+                  onClick={() => setProfileData({ ...profileData, sex: 'male' })}
+                  className={`group flex flex-col items-center cursor-pointer transition-all duration-200 ${
+                    profileData.sex === 'male' ? 'scale-105' : 'opacity-70 hover:opacity-100'
+                  }`}
                 >
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
+                  <div
+                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center transition-all ${
+                      profileData.sex === 'male'
+                        ? 'bg-blue-950/40 border-3 border-blue-500 shadow-[0_0_25px_rgba(59,130,246,0.5)] text-blue-400'
+                        : 'bg-slate-900 border border-slate-800 text-slate-500 group-hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="text-3xl sm:text-4xl font-black">♂</span>
+                  </div>
+                  <span
+                    className={`mt-2 text-xs font-bold font-mono tracking-wider uppercase ${
+                      profileData.sex === 'male' ? 'text-blue-400' : 'text-slate-400'
+                    }`}
+                  >
+                    Male
+                  </span>
+                </button>
 
+                {/* Female Card */}
+                <button
+                  type="button"
+                  onClick={() => setProfileData({ ...profileData, sex: 'female' })}
+                  className={`group flex flex-col items-center cursor-pointer transition-all duration-200 ${
+                    profileData.sex === 'female' ? 'scale-105' : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <div
+                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center transition-all ${
+                      profileData.sex === 'female'
+                        ? 'bg-purple-950/40 border-3 border-purple-500 shadow-[0_0_25px_rgba(168,85,247,0.5)] text-purple-400'
+                        : 'bg-slate-900 border border-slate-800 text-slate-500 group-hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="text-3xl sm:text-4xl font-black">♀</span>
+                  </div>
+                  <span
+                    className={`mt-2 text-xs font-bold font-mono tracking-wider uppercase ${
+                      profileData.sex === 'female' ? 'text-purple-400' : 'text-slate-400'
+                    }`}
+                  >
+                    Female
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive Tickers & Rulers Grid (Image 1 Style) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 p-4 sm:p-6 rounded-2xl bg-[#0a0d14]/70 border border-slate-800/80">
+              {/* Age Vertical Ticker */}
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Age (Years)</label>
-                <input
-                  type="number"
+                <RulerPicker
+                  label="How Old Are You?"
+                  orientation="vertical"
                   value={profileData.age}
-                  onChange={(e) => setProfileData({ ...profileData, age: parseInt(e.target.value) || 20 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
+                  min={14}
+                  max={85}
+                  step={1}
+                  unit="yrs"
+                  onChange={(val) => setProfileData({ ...profileData, age: val })}
                 />
               </div>
 
+              {/* Height Vertical Ruler */}
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Height (cm)</label>
-                <input
-                  type="number"
-                  step="0.5"
+                <RulerPicker
+                  label="What Is Your Height?"
+                  orientation="vertical"
                   value={profileData.height}
-                  onChange={(e) => setProfileData({ ...profileData, height: parseFloat(e.target.value) || 170 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
+                  min={120}
+                  max={230}
+                  step={1}
+                  unit="cm"
+                  onChange={(val) => setProfileData({ ...profileData, height: val })}
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Current Bodyweight (kg)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={profileData.weight}
-                  onChange={(e) => setProfileData({ ...profileData, weight: parseFloat(e.target.value) || 70 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
+              {/* Weight Horizontal Ruler (Full Width) */}
+              <div className="md:col-span-2 pt-4 border-t border-slate-800/60">
+                <RulerPicker
+                  label="What Is Your Current Weight?"
+                  orientation="horizontal"
+                  value={Math.round(profileData.weight)}
+                  min={35}
+                  max={200}
+                  step={1}
+                  unit="kg"
+                  onChange={(val) => setProfileData({ ...profileData, weight: val })}
                 />
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-1">Activity Level</label>
-                <select
-                  value={profileData.activity_level}
-                  onChange={(e) => setProfileData({ ...profileData, activity_level: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-sm"
-                >
-                  <option value="sedentary">Sedentary (Little or no exercise)</option>
-                  <option value="light">Lightly Active (1-3 days/week)</option>
-                  <option value="moderate">Moderately Active (3-5 days/week)</option>
-                  <option value="very_active">Very Active (6-7 days/week)</option>
-                  <option value="extra_active">Extremely Active (Heavy Physical Labor)</option>
-                </select>
+            {/* Activity Level Selector */}
+            <div className="mb-6">
+              <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">
+                Physical Activity Level
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {[
+                  { id: 'sedentary', label: 'Beginner', desc: 'Little or no routine exercise' },
+                  { id: 'moderate', label: 'Intermediate', desc: 'Active 3-5 days/week' },
+                  { id: 'very_active', label: 'Advanced', desc: 'Intense training 6+ days/week' },
+                ].map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => setProfileData({ ...profileData, activity_level: act.id })}
+                    className={`p-3 rounded-xl border text-left transition ${
+                      profileData.activity_level === act.id
+                        ? 'bg-red-950/30 border-red-500 shadow-md shadow-red-950/20'
+                        : 'bg-[#141a27] border-[#222c42] hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-white font-mono">{act.label}</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">{act.desc}</div>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -413,7 +489,7 @@ export const Onboarding = () => {
               <button
                 onClick={handleSaveProfile}
                 disabled={loading}
-                className="py-2.5 px-6 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-lg shadow-red-950/40"
+                className="py-3 px-8 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-lg shadow-red-950/40 glow-btn"
               >
                 <span>Continue to InBody</span>
                 <ArrowRight className="w-4 h-4" />
@@ -839,6 +915,16 @@ export const Onboarding = () => {
                   value={trainingData.injuries_limitations}
                   onChange={(e) => setTrainingData({ ...trainingData, injuries_limitations: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                />
+              </div>
+
+              {/* Fitbod-Style Muscle Group Selector (Image 3) */}
+              <div className="pt-6 border-t border-slate-800/80">
+                <MuscleSelector
+                  title="Target Focus & Recent Muscle Groups"
+                  description="To personalize your initial split, select the muscle groups you want to prioritize or trained recently."
+                  selected={trainingData.target_muscles || []}
+                  onChange={(selected) => setTrainingData({ ...trainingData, target_muscles: selected })}
                 />
               </div>
             </div>

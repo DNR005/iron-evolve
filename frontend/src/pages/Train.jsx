@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { trainingAPI } from '../api/client';
+import WorkoutPlayer from '../components/WorkoutPlayer';
+import RecoveryAnatomyCard from '../components/RecoveryAnatomyCard';
 import {
   Dumbbell,
   Play,
@@ -13,13 +15,16 @@ import {
   RefreshCw,
   Plus,
   Check,
-  AlertCircle
+  AlertCircle,
+  Activity,
+  Tv
 } from 'lucide-react';
 
 export const Train = () => {
   const [plan, setPlan] = useState(null);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('player'); // 'player' | 'readiness' | 'routine'
   const [activeSession, setActiveSession] = useState(null);
   const [sessionLogs, setSessionLogs] = useState({}); // { workout_exercise_id: [ { set_num, weight, reps, completed } ] }
   const [restTimer, setRestTimer] = useState(null);
@@ -226,25 +231,110 @@ export const Train = () => {
         </div>
       )}
 
-      {/* Day Selector Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {plan?.days?.map((day, idx) => {
-          const isSelected = idx === selectedDayIndex;
-          return (
-            <button
-              key={day.id}
-              onClick={() => setSelectedDayIndex(idx)}
-              className={`py-3 px-5 rounded-xl text-xs font-mono whitespace-nowrap transition-all border cursor-pointer ${
-                isSelected
-                  ? 'bg-red-600/20 border-red-500 text-white font-bold shadow-md shadow-red-950/30'
-                  : 'bg-[#10141f] border-[#1e2638] text-zinc-400 hover:text-zinc-200 hover:bg-[#141a27]'
-              }`}
-            >
-              Day {day.day_number}: {day.day_name}
-            </button>
-          );
-        })}
+      {/* View Mode Switcher Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[#0e131d] border border-[#1d2638]">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('player')}
+            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer ${
+              viewMode === 'player'
+                ? 'bg-red-600 text-white shadow-lg shadow-red-950/50'
+                : 'text-zinc-400 hover:text-white hover:bg-slate-800/40'
+            }`}
+          >
+            <Tv className="w-3.5 h-3.5" />
+            <span>2D Workout Player</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('readiness')}
+            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer ${
+              viewMode === 'readiness'
+                ? 'bg-red-600 text-white shadow-lg shadow-red-950/50'
+                : 'text-zinc-400 hover:text-white hover:bg-slate-800/40'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Muscle Readiness Map</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('routine')}
+            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer ${
+              viewMode === 'routine'
+                ? 'bg-red-600 text-white shadow-lg shadow-red-950/50'
+                : 'text-zinc-400 hover:text-white hover:bg-slate-800/40'
+            }`}
+          >
+            <Dumbbell className="w-3.5 h-3.5" />
+            <span>Exercise Routine &amp; Logs</span>
+          </button>
+        </div>
+
+        <span className="text-[11px] font-mono text-zinc-500 pr-3 hidden md:inline">
+          Interactive Coaching &amp; Live Tracking
+        </span>
       </div>
+
+      {/* VIEW 1: 2D WORKOUT PLAYER (Image 1) */}
+      {viewMode === 'player' && (
+        <div className="p-4 sm:p-6 rounded-3xl bg-[#0e131d] border border-[#1d2638]">
+          <WorkoutPlayer
+            exercises={
+              currentDay?.exercises?.length
+                ? currentDay.exercises.map((we) => ({
+                    name: we.exercise?.name || 'Exercise',
+                    sets: we.sets || 4,
+                    reps: we.reps_target || '10-12',
+                    weight: `${we.target_rpe ? we.target_rpe * 5 : 40} kg`,
+                    target: we.exercise?.primary_muscle || 'triceps',
+                  }))
+                : undefined
+            }
+          />
+        </div>
+      )}
+
+      {/* VIEW 2: MUSCLE READINESS & RECOVERY MAP (Image 2) */}
+      {viewMode === 'readiness' && (
+        <div className="p-4 sm:p-6 rounded-3xl bg-[#0e131d] border border-[#1d2638]">
+          <RecoveryAnatomyCard
+            gymName="Forge Athletic Club"
+            duration={`${currentDay?.estimated_duration_minutes || 45}m`}
+            focus={currentDay?.target_focus || 'Upper Body'}
+            goal={plan?.goal_type || 'Get Stronger'}
+            daysSinceLast={2}
+            freshMuscleGroups={3}
+            onStartWorkout={() => setViewMode('player')}
+          />
+        </div>
+      )}
+
+      {/* VIEW 3: DAY SELECTOR & DETAILED ROUTINE BOARD */}
+      {viewMode === 'routine' && (
+        <>
+          {/* Day Selector Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            {plan?.days?.map((day, idx) => {
+              const isSelected = idx === selectedDayIndex;
+              return (
+                <button
+                  key={day.id}
+                  onClick={() => setSelectedDayIndex(idx)}
+                  className={`py-3 px-5 rounded-xl text-xs font-mono whitespace-nowrap transition-all border cursor-pointer ${
+                    isSelected
+                      ? 'bg-red-600/20 border-red-500 text-white font-bold shadow-md shadow-red-950/30'
+                      : 'bg-[#10141f] border-[#1e2638] text-zinc-400 hover:text-zinc-200 hover:bg-[#141a27]'
+                  }`}
+                >
+                  Day {day.day_number}: {day.day_name}
+                </button>
+              );
+            })}
+          </div>
 
       {/* Active Day Workout Board */}
       {currentDay && (
@@ -421,6 +511,8 @@ export const Train = () => {
             })}
           </div>
         </div>
+      )}
+      </>
       )}
 
       {/* Exercise Replacement Modal */}
