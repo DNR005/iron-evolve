@@ -1,0 +1,36 @@
+# Python & Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+*.log
+local_settings.py
+db.sqlite3-journal
+
+# Virtual Environments
+venv/
+env/
+ENV/
+
+# Node & Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & Secrets
+.env
+.env.local
+
+# Storage artifacts & large binaries
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/chroma/*
+!storage/chroma/.gitkeep
+postgres.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
