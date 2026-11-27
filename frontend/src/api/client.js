@@ -96,6 +96,7 @@ export const trainingAPI = {
   getProgression: (exerciseId) => api.get(`/api/training/progression/${exerciseId}/`),
   getMissedStatus: () => api.get('/api/training/missed-status/'),
   shiftSchedule: () => api.post('/api/training/shift-schedule/'),
+  getHistory: () => api.get('/api/training/history/'),
 };
 
 export const nutritionAPI = {

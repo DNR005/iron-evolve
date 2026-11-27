@@ -261,6 +261,31 @@ class CompleteWorkoutSessionView(APIView):
         serializer = WorkoutSessionSerializer(session)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+class WorkoutHistoryView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        """Returns comprehensive historical workout logs with precise timestamps and volumes."""
+        sessions = WorkoutSession.objects.filter(
+            user=request.user,
+            is_completed=True
+        ).order_by('-completed_at', '-started_at')
+
+        serializer = WorkoutSessionSerializer(sessions, many=True)
+        
+        # Calculate all-time aggregate metrics
+        all_sets = WorkoutSet.objects.filter(session__user=request.user, is_completed=True)
+        total_vol = sum(s.weight_kg * s.reps_completed for s in all_sets)
+        
+        return Response({
+            'history': serializer.data,
+            'summary': {
+                'total_workouts_completed': sessions.count(),
+                'total_volume_kg': round(total_vol, 1),
+                'total_sets_logged': all_sets.count(),
+            }
+        })
+
 class ReplaceExerciseView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 

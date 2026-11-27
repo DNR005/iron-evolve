@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 class TrainingProfile(models.Model):
     EXPERIENCE_CHOICES = [
@@ -118,9 +119,14 @@ class WorkoutSet(models.Model):
     reps_completed = models.IntegerField(default=0)
     rpe = models.FloatField(null=True, blank=True)
     is_completed = models.BooleanField(default=False)
+    logged_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ['set_number']
+
+    @property
+    def volume(self):
+        return round(self.weight_kg * self.reps_completed, 1)
 
     def __str__(self):
         return f"Set {self.set_number}: {self.weight_kg}kg x {self.reps_completed} reps"

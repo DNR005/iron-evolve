@@ -1,13 +1,12 @@
 import React from 'react';
-import { Flame, Play, Pause, Compass, Activity } from 'lucide-react';
+import { Activity, Flame, Shield, Info } from 'lucide-react';
 
 /**
- * Enhanced Realistic 2D Biomechanical SVG Animation Engine
- * Styled for the minimalist White & Beige aesthetic:
- * - 60 FPS GPU-accelerated cubic-bezier curves
- * - Form trajectory indicators so the athlete immediately understands the movement
- * - Active target muscle pulse with glowing warm amber/gold/crimson hues
- * - Tempo rhythm guide (Lower controlled -> Explode up)
+ * High-Fidelity Anatomical SVG Animation Engine
+ * - Full anatomical muscle group map rendered on athlete figures
+ * - Realistic contraction & stretch phases matching the lift trajectory
+ * - Glowing warm amber/crimson illumination on working muscles
+ * - Active synergist/stabilizer breakdown & biomechanical cues
  */
 
 export default function ExerciseMotionGraphic({
@@ -18,330 +17,437 @@ export default function ExerciseMotionGraphic({
   const normalizedMuscle = muscle?.toLowerCase() || 'chest';
   const nameLower = exerciseName?.toLowerCase() || '';
 
-  // Determine movement type
+  // Determine movement type & anatomical metadata
   let movementType = 'chest';
-  let movementCue = 'Lower bar controlled to mid-chest. Drive feet down, press up explosively.';
-  let targetArea = 'Pectoralis Major & Triceps';
+  let primaryMuscles = 'Pectoralis Major (Clavicular & Sternal Heads)';
+  let synergistMuscles = 'Anterior Deltoids, Triceps Brachii';
+  let executionCue = 'Lower under 3s control to lower chest. Drive through palms to lockout.';
 
   if (normalizedMuscle.includes('tricep') || nameLower.includes('tricep') || nameLower.includes('skull crusher')) {
     movementType = 'triceps';
-    movementCue = 'Pin elbows tightly to ribs. Extend forearms down with peak horseshoe squeeze.';
-    targetArea = 'Triceps Brachii (Lateral & Long Head)';
+    primaryMuscles = 'Triceps Brachii (Lateral, Long & Medial Heads)';
+    synergistMuscles = 'Anconeus, Forearm Extensors';
+    executionCue = 'Pin elbows flush to ribcage. Flare rope ends outward at peak lockout.';
   } else if (normalizedMuscle.includes('back') || normalizedMuscle.includes('lat') || nameLower.includes('pull') || nameLower.includes('row')) {
     movementType = 'back';
-    movementCue = 'Depress scapula first. Drive elbows down towards hips, squeeze lats.';
-    targetArea = 'Latissimus Dorsi & Rhomboids';
+    primaryMuscles = 'Latissimus Dorsi, Rhomboids, Lower Trapezius';
+    synergistMuscles = 'Biceps Brachii, Posterior Deltoids, Brachialis';
+    executionCue = 'Retract and depress scapulae before pulling. Drive elbows down to hip pockets.';
   } else if (normalizedMuscle.includes('bicep') || nameLower.includes('curl')) {
     movementType = 'biceps';
-    movementCue = 'Keep upper arm perpendicular. Curl weight up toward clavicle, supinate wrist.';
-    targetArea = 'Biceps Brachii & Brachialis';
+    primaryMuscles = 'Biceps Brachii (Long & Short Heads), Brachialis';
+    synergistMuscles = 'Brachioradialis, Anterior Deltoid';
+    executionCue = 'Keep humerus fixed vertical. Supinate wrist as forearm curls upward.';
   } else if (normalizedMuscle.includes('shoulder') || normalizedMuscle.includes('delt') || (nameLower.includes('press') && !nameLower.includes('bench'))) {
     movementType = 'shoulder';
-    movementCue = 'Press vertically overhead in natural scapular plane. Lock out over crown.';
-    targetArea = 'Anterior & Lateral Deltoids';
+    primaryMuscles = 'Anterior & Lateral Deltoids';
+    synergistMuscles = 'Triceps Brachii, Upper Trapezius, Serratus Anterior';
+    executionCue = 'Engage core to prevent lumbar hyperextension. Press overhead in line with ears.';
   } else if (normalizedMuscle.includes('leg') || normalizedMuscle.includes('quad') || normalizedMuscle.includes('hamstring') || nameLower.includes('squat')) {
     movementType = 'leg';
-    movementCue = 'Hinge hips back, track knees over toes. Hit parallel depth, drive through mid-foot.';
-    targetArea = 'Quadriceps, Glutes & Hamstrings';
+    primaryMuscles = 'Quadriceps (Vastus Lateralis, Medialis & Rectus Femoris)';
+    synergistMuscles = 'Gluteus Maximus, Hamstrings, Gastrocnemius';
+    executionCue = 'Open hip angle, track knees over toes. Break parallel, push floor away through heels.';
   } else if (normalizedMuscle.includes('core') || normalizedMuscle.includes('ab')) {
     movementType = 'core';
-    movementCue = 'Posterior pelvic tilt. Contract lower abdominals to raise legs without swinging.';
-    targetArea = 'Rectus Abdominis & Obliques';
+    primaryMuscles = 'Rectus Abdominis (Upper & Lower Segments)';
+    synergistMuscles = 'Internal/External Obliques, Transverse Abdominis';
+    executionCue = 'Initiate with posterior pelvic tilt. Squeeze lower abdomen without momentum.';
   }
 
   return (
-    <div className="relative w-full h-72 sm:h-80 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] flex flex-col items-center justify-center overflow-hidden shadow-xs select-none">
-      {/* Background Subtle Gradient & Grid */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#fbfaf8] via-[#ffffff] to-[#f5f0e6] opacity-90 pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-[#c29d59]/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="relative w-full h-80 sm:h-96 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] flex flex-col items-center justify-between p-4 shadow-xs select-none overflow-hidden font-sans">
+      {/* Background Ambient Glow & Blueprint Grid */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#fbfaf8] via-[#ffffff] to-[#f5f0e6] opacity-95 pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#c29d59]/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Dynamic Biomechanical SVG Canvas */}
-      <svg
-        viewBox="0 0 320 220"
-        className="w-full h-full max-w-md drop-shadow-sm select-none z-10"
-      >
-        <defs>
-          {/* Target Muscle Warm Glow Filter */}
-          <filter id="muscleGlowGold" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="3.0" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-
-          <linearGradient id="muscleWarmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#f59e0b" />
-            <stop offset="50%" stopColor="#c2410c" />
-            <stop offset="100%" stopColor="#9a3412" />
-          </linearGradient>
-
-          <linearGradient id="barbellSteel" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#cbd5e1" />
-            <stop offset="100%" stopColor="#64748b" />
-          </linearGradient>
-        </defs>
-
-        {/* 1. CHEST / BENCH PRESS */}
-        {movementType === 'chest' && (
-          <g>
-            {/* Bench Structure */}
-            <path d="M55 140 L245 148 L240 156 L50 148 Z" fill="#171513" stroke="#2b2724" strokeWidth="2" />
-            <path d="M80 148 L65 190 M200 148 L215 190 M65 190 L215 190" stroke="#70685e" strokeWidth="4" strokeLinecap="round" />
-
-            {/* Athlete Torso & Head */}
-            <ellipse cx="75" cy="135" rx="12" ry="10" fill="#2b2724" />
-            <path d="M98 138 Q145 141 175 145 L170 160 Q125 155 94 150 Z" fill="#171513" />
-            <path d="M175 145 L198 148 L194 168 L168 162 Z" fill="#2b2724" />
-            <path d="M198 150 Q218 156 222 174 L218 192 L240 192" fill="none" stroke="#70685e" strokeWidth="6" strokeLinecap="round" />
-
-            {/* TARGET MUSCLE: PECTORALS GLOW */}
-            <path
-              d="M100 137 Q126 134 142 142 L139 150 Q118 149 98 145 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* MOVING ARMS & BARBELL (Up & Down smooth loop) */}
-            <g className={isPlaying ? 'animate-bench-press' : ''}>
-              {/* Forearm */}
-              <line x1="116" y1="138" x2="112" y2="92" stroke="#2b2724" strokeWidth="6" strokeLinecap="round" />
-              {/* Barbell Shaft */}
-              <line x1="45" y1="92" x2="185" y2="92" stroke="url(#barbellSteel)" strokeWidth="4" />
-              {/* Weight Plates (Cast Iron Plates) */}
-              <rect x="52" y="68" width="8" height="48" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-              <rect x="42" y="74" width="8" height="36" rx="2" fill="#2b2724" />
-              <rect x="175" y="68" width="8" height="48" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-              <rect x="185" y="74" width="8" height="36" rx="2" fill="#2b2724" />
-            </g>
-
-            {/* Form Trajectory Guide Arrow */}
-            <line x1="112" y1="95" x2="112" y2="125" stroke="#c29d59" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.6" />
-          </g>
-        )}
-
-        {/* 2. TRICEPS / CABLE PUSHDOWN */}
-        {movementType === 'triceps' && (
-          <g>
-            {/* Cable Machine Frame */}
-            <line x1="210" y1="15" x2="210" y2="195" stroke="#171513" strokeWidth="6" />
-            <circle cx="200" cy="26" r="10" fill="#2b2724" />
-            <line x1="200" y1="26" x2="155" y2="70" stroke="#70685e" strokeWidth="2" strokeDasharray="4 2" />
-
-            {/* Athlete */}
-            <circle cx="108" cy="45" r="14" fill="#2b2724" />
-            <path d="M102 60 L124 60 L118 132 L98 132 Z" fill="#171513" />
-            <line x1="104" y1="132" x2="96" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-            <line x1="116" y1="132" x2="120" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-
-            {/* Upper Arm pinned */}
-            <line x1="116" y1="65" x2="128" y2="105" stroke="#2b2724" strokeWidth="7" strokeLinecap="round" />
-
-            {/* TARGET MUSCLE: TRICEPS HORSESHOE */}
-            <path
-              d="M118 70 Q129 86 126 102 Q120 100 115 80 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* MOVING FOREARM & ROPE */}
-            <g className={isPlaying ? 'animate-tricep-pushdown' : ''}>
-              <line x1="128" y1="105" x2="162" y2="105" stroke="#2b2724" strokeWidth="6" strokeLinecap="round" />
-              <circle cx="162" cy="105" r="5" fill="#c29d59" />
-              <line x1="162" y1="98" x2="162" y2="114" stroke="#171513" strokeWidth="4" />
-            </g>
-          </g>
-        )}
-
-        {/* 3. BACK / LAT PULLDOWN */}
-        {movementType === 'back' && (
-          <g>
-            {/* Machine Top & Pulley */}
-            <line x1="160" y1="10" x2="160" y2="35" stroke="#171513" strokeWidth="5" />
-            <line x1="160" y1="35" x2="160" y2="60" stroke="#70685e" strokeWidth="2" strokeDasharray="3 2" />
-            {/* Seat & Thigh Pad */}
-            <rect x="135" y="145" width="50" height="8" rx="2" fill="#171513" />
-            <line x1="160" y1="153" x2="160" y2="195" stroke="#70685e" strokeWidth="6" />
-
-            {/* Seated Athlete */}
-            <circle cx="160" cy="85" r="13" fill="#2b2724" />
-            <path d="M148 100 L172 100 L168 150 L152 150 Z" fill="#171513" />
-            <path d="M152 150 L140 170 L145 195 M168 150 L180 170 L175 195" stroke="#70685e" strokeWidth="7" strokeLinecap="round" />
-
-            {/* TARGET MUSCLE: LATS SQUEEZE */}
-            <path
-              d="M150 105 Q138 126 150 142 Q158 142 158 105 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-            <path
-              d="M170 105 Q182 126 170 142 Q162 142 162 105 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* MOVING BAR & ARMS */}
-            <g className={isPlaying ? 'animate-lat-pulldown' : ''}>
-              <line x1="150" y1="102" x2="115" y2="60" stroke="#2b2724" strokeWidth="5" strokeLinecap="round" />
-              <line x1="170" y1="102" x2="205" y2="60" stroke="#2b2724" strokeWidth="5" strokeLinecap="round" />
-              {/* Ergonomic Lat Bar */}
-              <path d="M90 66 Q160 52 230 66" stroke="url(#barbellSteel)" strokeWidth="5" fill="none" strokeLinecap="round" />
-              <circle cx="160" cy="56" r="4" fill="#c29d59" />
-            </g>
-          </g>
-        )}
-
-        {/* 4. BICEPS / CURL */}
-        {movementType === 'biceps' && (
-          <g>
-            {/* Standing Athlete */}
-            <circle cx="95" cy="40" r="14" fill="#2b2724" />
-            <path d="M88 56 L112 56 L108 135 L92 135 Z" fill="#171513" />
-            <line x1="94" y1="135" x2="90" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-            <line x1="106" y1="135" x2="110" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-
-            {/* Upper Arm pinned */}
-            <line x1="102" y1="60" x2="102" y2="92" stroke="#2b2724" strokeWidth="7" strokeLinecap="round" />
-
-            {/* TARGET MUSCLE: BICEP PEAK */}
-            <ellipse
-              cx="104"
-              cy="76"
-              rx="6"
-              ry="11"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* MOVING FOREARM & DUMBBELL */}
-            <g className={isPlaying ? 'animate-bicep-curl' : ''}>
-              <line x1="100" y1="92" x2="100" y2="135" stroke="#2b2724" strokeWidth="6" strokeLinecap="round" />
-              <g transform="translate(100, 135)">
-                <rect x="-10" y="-4" width="20" height="8" rx="2" fill="url(#barbellSteel)" />
-                <rect x="-16" y="-12" width="6" height="24" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="1.5" />
-                <rect x="10" y="-12" width="6" height="24" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="1.5" />
-              </g>
-            </g>
-          </g>
-        )}
-
-        {/* 5. SHOULDERS / OVERHEAD PRESS */}
-        {movementType === 'shoulder' && (
-          <g>
-            {/* Athlete */}
-            <circle cx="160" cy="70" r="14" fill="#2b2724" />
-            <path d="M142 88 L178 88 L172 165 L148 165 Z" fill="#171513" />
-            <line x1="150" y1="165" x2="145" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-            <line x1="170" y1="165" x2="175" y2="195" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-
-            {/* TARGET MUSCLE: DELTOIDS */}
-            <path
-              d="M136 88 Q144 82 148 88 L144 104 Q136 102 136 88 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-            <path
-              d="M184 88 Q176 82 172 88 L176 104 Q184 102 184 88 Z"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* MOVING OVERHEAD PRESS BAR */}
-            <g className={isPlaying ? 'animate-shoulder-press' : ''}>
-              <line x1="140" y1="90" x2="130" y2="52" stroke="#2b2724" strokeWidth="5" strokeLinecap="round" />
-              <line x1="180" y1="90" x2="190" y2="52" stroke="#2b2724" strokeWidth="5" strokeLinecap="round" />
-              {/* Barbell */}
-              <line x1="85" y1="46" x2="235" y2="46" stroke="url(#barbellSteel)" strokeWidth="4" />
-              <rect x="92" y="28" width="7" height="36" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-              <rect x="221" y="28" width="7" height="36" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-            </g>
-          </g>
-        )}
-
-        {/* 6. LEGS / SQUAT */}
-        {movementType === 'leg' && (
-          <g>
-            <line x1="60" y1="195" x2="260" y2="195" stroke="#e6dfd3" strokeWidth="3" />
-
-            {/* SQUATTING ATHLETE */}
-            <g className={isPlaying ? 'animate-squat' : ''}>
-              <circle cx="160" cy="55" r="13" fill="#2b2724" />
-              <path d="M148 70 L172 70 L168 120 L152 120 Z" fill="#171513" />
-
-              {/* Barbell on Traps */}
-              <line x1="85" y1="65" x2="235" y2="65" stroke="url(#barbellSteel)" strokeWidth="5" />
-              <rect x="94" y="40" width="8" height="50" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-              <rect x="218" y="40" width="8" height="50" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
-
-              {/* TARGET MUSCLE: QUADS & GLUTES */}
-              <path
-                d="M150 120 Q138 145 146 168 L156 168 Q164 145 158 120 Z"
-                fill="url(#muscleWarmGrad)"
-                className="animate-muscle-pulse"
-                filter="url(#muscleGlowGold)"
-              />
-              <path
-                d="M170 120 Q182 145 174 168 L164 168 Q156 145 162 120 Z"
-                fill="url(#muscleWarmGrad)"
-                className="animate-muscle-pulse"
-                filter="url(#muscleGlowGold)"
-              />
-            </g>
-
-            {/* Lower legs */}
-            <line x1="148" y1="165" x2="145" y2="195" stroke="#70685e" strokeWidth="7" strokeLinecap="round" />
-            <line x1="172" y1="165" x2="175" y2="195" stroke="#70685e" strokeWidth="7" strokeLinecap="round" />
-          </g>
-        )}
-
-        {/* 7. CORE / ABS */}
-        {movementType === 'core' && (
-          <g>
-            <rect x="90" y="70" width="140" height="10" rx="2" fill="#171513" />
-            <circle cx="160" cy="50" r="14" fill="#2b2724" />
-            <path d="M148 65 L172 65 L168 135 L152 135 Z" fill="#171513" />
-
-            {/* TARGET MUSCLE: RECTUS ABDOMINIS */}
-            <rect
-              x="153"
-              y="85"
-              width="14"
-              height="35"
-              rx="4"
-              fill="url(#muscleWarmGrad)"
-              className="animate-muscle-pulse"
-              filter="url(#muscleGlowGold)"
-            />
-
-            {/* Legs raising */}
-            <line x1="156" y1="135" x2="156" y2="185" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
-          </g>
-        )}
-      </svg>
-
-      {/* Target Muscle Tag (Top Right) */}
-      <div className="absolute top-3.5 right-3.5 flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#fbfaf8] border border-[#e6dfd3] shadow-xs">
-        <span className="w-2 h-2 rounded-full bg-[#c2410c] animate-pulse" />
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#171513]">
-          {muscle.toUpperCase()}
-        </span>
+      {/* Top Header Strip: Active Anatomy Label */}
+      <div className="w-full flex items-center justify-between z-10 pb-2 border-b border-[#e6dfd3]">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c] animate-pulse" />
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#171513]">
+            Target Anatomy: {muscle.toUpperCase()}
+          </span>
+        </div>
+        <div className="text-[10px] font-extrabold uppercase tracking-widest text-[#70685e] px-2 py-0.5 rounded bg-[#f5f0e6] border border-[#e6dfd3]">
+          Dynamic 2D Biomechanics
+        </div>
       </div>
 
-      {/* Tempo & Execution Cue Footer (Bottom Bar) */}
-      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-2 rounded-xl bg-[#f5f0e6] border border-[#e6dfd3] text-xs">
-        <div className="flex items-center gap-2 text-[#171513] font-bold">
-          <Activity className="w-3.5 h-3.5 text-[#c29d59]" />
-          <span className="text-[11px] truncate max-w-[280px] sm:max-w-md italic">{movementCue}</span>
+      {/* SVG Biomechanical Canvas */}
+      <div className="relative w-full flex-1 flex items-center justify-center z-10 py-1">
+        <svg
+          viewBox="0 0 340 220"
+          className="w-full h-full max-w-lg drop-shadow-sm select-none"
+        >
+          <defs>
+            {/* Target Muscle Warm Glowing Filter */}
+            <filter id="muscleGlowGold" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            {/* Hypertrophy Muscle Contraction Gradient */}
+            <linearGradient id="muscleActiveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="45%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#9a3412" />
+            </linearGradient>
+
+            {/* Baseline Muscle Anatomy (Dark Charcoal / Bronze Tone) */}
+            <linearGradient id="muscleBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#38332e" />
+              <stop offset="100%" stopColor="#1f1c19" />
+            </linearGradient>
+
+            {/* Olympic Steel Barbell Gradient */}
+            <linearGradient id="olympicSteel" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#e2e8f0" />
+              <stop offset="50%" stopColor="#94a3b8" />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
+          </defs>
+
+          {/* 1. CHEST / BENCH PRESS (Detailed Pectorals & Biomechanics) */}
+          {movementType === 'chest' && (
+            <g>
+              {/* Bench Apparatus & Upright Racks */}
+              <path d="M50 144 L250 152 L246 160 L45 152 Z" fill="#171513" stroke="#2b2724" strokeWidth="2" />
+              <path d="M75 152 L60 196 M205 152 L220 196 M60 196 L220 196" stroke="#70685e" strokeWidth="4" strokeLinecap="round" />
+
+              {/* Head & Neck Muscles */}
+              <ellipse cx="72" cy="138" rx="13" ry="11" fill="url(#muscleBaseGrad)" />
+              <path d="M84 140 L96 142 L94 150 L82 148 Z" fill="#2b2724" />
+
+              {/* Full Torso Anatomy Base */}
+              <path d="M96 140 Q145 144 180 148 L175 166 Q125 160 90 154 Z" fill="url(#muscleBaseGrad)" stroke="#171513" strokeWidth="1" />
+              
+              {/* Abdominal Wall & Serratus Anterior Lines */}
+              <path d="M142 146 L175 149 L172 163 L138 159 Z" fill="#292524" />
+              <line x1="148" y1="147" x2="146" y2="161" stroke="#3d3733" strokeWidth="1.5" />
+              <line x1="158" y1="148" x2="156" y2="162" stroke="#3d3733" strokeWidth="1.5" />
+
+              {/* Pelvis & Planted Legs */}
+              <path d="M180 148 L204 152 L198 172 L172 166 Z" fill="#1f1c19" />
+              <path d="M202 154 Q224 162 228 180 L224 196 L248 196" fill="none" stroke="#70685e" strokeWidth="7" strokeLinecap="round" />
+
+              {/* HIGHLIGHT: PECTORALIS MAJOR (CLAVICULAR + STERNOCOSTAL HEADS) */}
+              {/* Clavicular Upper Head */}
+              <path
+                d="M96 138 Q118 135 132 142 L130 147 Q114 144 94 143 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+              {/* Sternal Lower Head */}
+              <path
+                d="M98 143 Q124 142 140 149 L136 156 Q118 153 96 149 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+
+              {/* Synergist Highlight: Anterior Deltoid */}
+              <ellipse cx="98" cy="140" rx="6" ry="4" fill="#ea580c" opacity="0.85" />
+
+              {/* Moving Forearms, Barbell & Olympic Cast Iron Plates */}
+              <g className={isPlaying ? 'animate-bench-press' : ''}>
+                {/* Forearm & Grip */}
+                <line x1="116" y1="142" x2="112" y2="90" stroke="#2b2724" strokeWidth="7" strokeLinecap="round" />
+                <circle cx="112" cy="90" r="5" fill="#171513" />
+
+                {/* Olympic Steel Barbell */}
+                <line x1="35" y1="90" x2="195" y2="90" stroke="url(#olympicSteel)" strokeWidth="4.5" />
+                
+                {/* 20kg Outer & Inner Cast Plates */}
+                <rect x="42" y="62" width="9" height="56" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+                <rect x="32" y="68" width="8" height="44" rx="2" fill="#2b2724" stroke="#70685e" strokeWidth="1" />
+                <rect x="180" y="62" width="9" height="56" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+                <rect x="191" y="68" width="8" height="44" rx="2" fill="#2b2724" stroke="#70685e" strokeWidth="1" />
+              </g>
+
+              {/* Anatomical Pointer Label */}
+              <line x1="120" y1="145" x2="120" y2="175" stroke="#c29d59" strokeWidth="1" strokeDasharray="2 2" />
+              <text x="120" y="185" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                PECTORALIS MAJOR
+              </text>
+            </g>
+          )}
+
+          {/* 2. TRICEPS / CABLE PUSHDOWN */}
+          {movementType === 'triceps' && (
+            <g>
+              {/* Cable Pulley Tower */}
+              <line x1="220" y1="10" x2="220" y2="195" stroke="#171513" strokeWidth="7" />
+              <circle cx="210" cy="22" r="11" fill="#2b2724" stroke="#70685e" strokeWidth="2" />
+              <line x1="210" y1="22" x2="162" y2="68" stroke="#70685e" strokeWidth="2" strokeDasharray="4 2" />
+
+              {/* Standing Athlete Base Anatomy */}
+              <circle cx="106" cy="42" r="14" fill="url(#muscleBaseGrad)" />
+              {/* Torso & Spinal Erectors */}
+              <path d="M100 58 L124 58 L116 136 L94 136 Z" fill="url(#muscleBaseGrad)" stroke="#171513" strokeWidth="1" />
+              {/* Legs in Athletic Stance */}
+              <line x1="102" y1="136" x2="92" y2="195" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+              <line x1="114" y1="136" x2="122" y2="195" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+
+              {/* Fixed Upper Arm (Humerus) */}
+              <line x1="114" y1="64" x2="128" y2="106" stroke="#2b2724" strokeWidth="8" strokeLinecap="round" />
+
+              {/* HIGHLIGHT: TRICEPS BRACHII (HORSESHOE CONTRACTION) */}
+              <path
+                d="M116 68 Q132 86 128 104 Q120 102 114 78 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+              <path
+                d="M120 72 Q126 84 124 96 Q120 94 116 78 Z"
+                fill="#f59e0b"
+                opacity="0.9"
+              />
+
+              {/* Moving Forearm, Grip & Cable Rope */}
+              <g className={isPlaying ? 'animate-tricep-pushdown' : ''}>
+                <line x1="128" y1="106" x2="164" y2="106" stroke="#2b2724" strokeWidth="6.5" strokeLinecap="round" />
+                {/* Rope Knots & Clamp */}
+                <circle cx="164" cy="106" r="6" fill="#c29d59" />
+                <line x1="164" y1="98" x2="164" y2="116" stroke="#171513" strokeWidth="4" strokeLinecap="round" />
+              </g>
+
+              {/* Anatomical Label */}
+              <text x="126" y="125" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                TRICEPS (HORSESHOE)
+              </text>
+            </g>
+          )}
+
+          {/* 3. BACK / LAT PULLDOWN */}
+          {movementType === 'back' && (
+            <g>
+              {/* Overhead Cable Beam & Cam Pulley */}
+              <line x1="160" y1="8" x2="160" y2="34" stroke="#171513" strokeWidth="6" />
+              <circle cx="160" cy="34" r="8" fill="#2b2724" />
+              <line x1="160" y1="34" x2="160" y2="60" stroke="#70685e" strokeWidth="2" strokeDasharray="3 2" />
+
+              {/* Ergonomic Bench & Thigh Roller Pads */}
+              <rect x="130" y="146" width="60" height="9" rx="3" fill="#171513" />
+              <line x1="160" y1="155" x2="160" y2="196" stroke="#70685e" strokeWidth="7" />
+
+              {/* Seated Athlete Posterior Chain */}
+              <circle cx="160" cy="82" r="13" fill="url(#muscleBaseGrad)" />
+              <path d="M146 98 L174 98 L168 152 L152 152 Z" fill="url(#muscleBaseGrad)" />
+              {/* Trapezius Diamonds */}
+              <path d="M152 98 L160 92 L168 98 L160 114 Z" fill="#292524" />
+
+              {/* HIGHLIGHT: LATISSIMUS DORSI (WING FLAPS SQUEEZE) */}
+              <path
+                d="M148 102 Q134 126 148 144 Q158 144 158 104 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+              <path
+                d="M172 102 Q186 126 172 144 Q162 144 162 104 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+
+              {/* Moving Lat Bar & Pulling Arms */}
+              <g className={isPlaying ? 'animate-lat-pulldown' : ''}>
+                <line x1="146" y1="100" x2="112" y2="56" stroke="#2b2724" strokeWidth="6" strokeLinecap="round" />
+                <line x1="174" y1="100" x2="208" y2="56" stroke="#2b2724" strokeWidth="6" strokeLinecap="round" />
+                {/* Wide Angle Ergonomic Lat Bar */}
+                <path d="M88 64 Q160 48 232 64" stroke="url(#olympicSteel)" strokeWidth="5.5" fill="none" strokeLinecap="round" />
+                <circle cx="160" cy="52" r="4.5" fill="#c29d59" />
+              </g>
+
+              {/* Anatomical Label */}
+              <text x="160" y="170" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                LATISSIMUS DORSI
+              </text>
+            </g>
+          )}
+
+          {/* 4. BICEPS / CURL */}
+          {movementType === 'biceps' && (
+            <g>
+              {/* Standing Athlete Base Musculature */}
+              <circle cx="94" cy="38" r="14" fill="url(#muscleBaseGrad)" />
+              <path d="M86 54 L114 54 L110 136 L90 136 Z" fill="url(#muscleBaseGrad)" stroke="#171513" strokeWidth="1" />
+              {/* Quadriceps & Stance */}
+              <line x1="94" y1="136" x2="88" y2="196" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+              <line x1="108" y1="136" x2="114" y2="196" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+
+              {/* Upper Arm Pinned */}
+              <line x1="102" y1="58" x2="102" y2="92" stroke="#2b2724" strokeWidth="8" strokeLinecap="round" />
+
+              {/* HIGHLIGHT: BICEPS BRACHII (PEAK HYPERTROPHY GLOW) */}
+              <ellipse
+                cx="105"
+                cy="74"
+                rx="7"
+                ry="13"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+              <path d="M102 66 Q108 74 105 84" stroke="#fef08a" strokeWidth="1.5" strokeLinecap="round" />
+
+              {/* Moving Forearm & Hex Dumbbell */}
+              <g className={isPlaying ? 'animate-bicep-curl' : ''}>
+                <line x1="100" y1="92" x2="100" y2="136" stroke="#2b2724" strokeWidth="6.5" strokeLinecap="round" />
+                <g transform="translate(100, 136)">
+                  {/* Steel Handle */}
+                  <rect x="-10" y="-4" width="20" height="8" rx="2" fill="url(#olympicSteel)" />
+                  {/* Heavy Hex Iron Heads */}
+                  <rect x="-17" y="-13" width="7" height="26" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="1.5" />
+                  <rect x="10" y="-13" width="7" height="26" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="1.5" />
+                </g>
+              </g>
+
+              {/* Anatomical Label */}
+              <text x="145" y="78" fill="#171513" fontSize="9" fontWeight="800" textAnchor="start" fontFamily="Arial">
+                BICEPS BRACHII
+              </text>
+            </g>
+          )}
+
+          {/* 5. SHOULDERS / OVERHEAD PRESS */}
+          {movementType === 'shoulder' && (
+            <g>
+              {/* Torso & Spinal Column */}
+              <circle cx="160" cy="68" r="14" fill="url(#muscleBaseGrad)" />
+              <path d="M140 86 L180 86 L174 168 L146 168 Z" fill="url(#muscleBaseGrad)" stroke="#171513" strokeWidth="1" />
+              {/* Solid Base Legs */}
+              <line x1="148" y1="168" x2="142" y2="196" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+              <line x1="172" y1="168" x2="178" y2="196" stroke="#70685e" strokeWidth="9" strokeLinecap="round" />
+
+              {/* HIGHLIGHT: DELTOIDS (ANTERIOR & LATERAL HEADS) */}
+              <path
+                d="M134 86 Q144 80 148 86 L144 105 Q134 103 134 86 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+              <path
+                d="M186 86 Q176 80 172 86 L176 105 Q186 103 186 86 Z"
+                fill="url(#muscleActiveGrad)"
+                className="animate-muscle-pulse"
+                filter="url(#muscleGlowGold)"
+              />
+
+              {/* Moving Overhead Press Arms & Barbell */}
+              <g className={isPlaying ? 'animate-shoulder-press' : ''}>
+                <line x1="140" y1="88" x2="128" y2="48" stroke="#2b2724" strokeWidth="5.5" strokeLinecap="round" />
+                <line x1="180" y1="88" x2="192" y2="48" stroke="#2b2724" strokeWidth="5.5" strokeLinecap="round" />
+                {/* Barbell Across Lockout */}
+                <line x1="80" y1="42" x2="240" y2="42" stroke="url(#olympicSteel)" strokeWidth="4.5" />
+                <rect x="88" y="24" width="8" height="38" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+                <rect x="224" y="24" width="8" height="38" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+              </g>
+
+              {/* Anatomical Label */}
+              <text x="160" y="125" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                DELTOIDS (SHOULDERS)
+              </text>
+            </g>
+          )}
+
+          {/* 6. LEGS / SQUAT (Quadriceps Vastus Lateralis/Medialis Teardrop) */}
+          {movementType === 'leg' && (
+            <g>
+              {/* Gym Platform Ground Floor */}
+              <line x1="50" y1="196" x2="270" y2="196" stroke="#d5cbba" strokeWidth="3" />
+
+              {/* Squatting Kinetic Chain */}
+              <g className={isPlaying ? 'animate-squat' : ''}>
+                <circle cx="160" cy="52" r="13" fill="url(#muscleBaseGrad)" />
+                <path d="M146 68 L174 68 L170 120 L150 120 Z" fill="url(#muscleBaseGrad)" />
+
+                {/* Olympic Barbell on Upper Traps */}
+                <line x1="75" y1="62" x2="245" y2="62" stroke="url(#olympicSteel)" strokeWidth="5" />
+                <rect x="84" y="36" width="9" height="52" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+                <rect x="227" y="36" width="9" height="52" rx="2" fill="#171513" stroke="#c29d59" strokeWidth="2" />
+
+                {/* HIGHLIGHT: QUADRICEPS (VASTUS LATERALIS + RECTUS FEMORIS + MEDIALIS TEARDROP) */}
+                <path
+                  d="M148 120 Q134 146 144 170 L156 170 Q164 146 156 120 Z"
+                  fill="url(#muscleActiveGrad)"
+                  className="animate-muscle-pulse"
+                  filter="url(#muscleGlowGold)"
+                />
+                <path
+                  d="M172 120 Q186 146 176 170 L164 170 Q156 146 164 120 Z"
+                  fill="url(#muscleActiveGrad)"
+                  className="animate-muscle-pulse"
+                  filter="url(#muscleGlowGold)"
+                />
+                {/* Teardrop Medialis definition */}
+                <ellipse cx="149" cy="164" rx="4" ry="5" fill="#fef08a" opacity="0.8" />
+                <ellipse cx="171" cy="164" rx="4" ry="5" fill="#fef08a" opacity="0.8" />
+              </g>
+
+              {/* Shins / Tibia to Floor */}
+              <line x1="146" y1="168" x2="142" y2="196" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
+              <line x1="174" y1="168" x2="178" y2="196" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
+
+              {/* Anatomical Label */}
+              <text x="160" y="185" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                QUADRICEPS FEMORIS
+              </text>
+            </g>
+          )}
+
+          {/* 7. CORE / ABS (6-Pack Rectus Abdominis + Obliques) */}
+          {movementType === 'core' && (
+            <g>
+              <rect x="85" y="68" width="150" height="10" rx="3" fill="#171513" />
+              <circle cx="160" cy="48" r="14" fill="url(#muscleBaseGrad)" />
+              <path d="M146 64 L174 64 L170 136 L150 136 Z" fill="url(#muscleBaseGrad)" />
+
+              {/* HIGHLIGHT: 6-PACK RECTUS ABDOMINIS SEGMENTS */}
+              <rect x="153" y="82" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+              <rect x="161" y="82" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+              <rect x="153" y="94" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+              <rect x="161" y="94" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+              <rect x="153" y="106" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+              <rect x="161" y="106" width="6" height="8" rx="1.5" fill="url(#muscleActiveGrad)" className="animate-muscle-pulse" />
+
+              {/* External Obliques */}
+              <path d="M147 88 Q144 104 150 120" stroke="#f59e0b" strokeWidth="3" fill="none" />
+              <path d="M173 88 Q176 104 170 120" stroke="#f59e0b" strokeWidth="3" fill="none" />
+
+              {/* Legs hanging */}
+              <line x1="154" y1="136" x2="152" y2="188" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
+              <line x1="166" y1="136" x2="168" y2="188" stroke="#70685e" strokeWidth="8" strokeLinecap="round" />
+
+              {/* Anatomical Label */}
+              <text x="160" y="152" fill="#171513" fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="Arial">
+                RECTUS ABDOMINIS
+              </text>
+            </g>
+          )}
+        </svg>
+      </div>
+
+      {/* Bottom Educational Banner: Muscle Breakdown & Form Cue */}
+      <div className="w-full grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-xl bg-[#f5f0e6] border border-[#e6dfd3] z-10 text-xs">
+        <div className="sm:col-span-7 flex flex-col justify-center">
+          <div className="flex items-center gap-1.5 font-extrabold text-[#171513]">
+            <Activity className="w-3.5 h-3.5 text-[#c29d59]" />
+            <span>Biomechanical Execution Cue</span>
+          </div>
+          <p className="text-[11px] text-[#70685e] italic leading-tight mt-0.5">{executionCue}</p>
         </div>
-        <div className="text-[10px] font-bold text-[#70685e] uppercase tracking-wider hidden sm:block">
-          {targetArea}
+
+        <div className="sm:col-span-5 flex flex-col justify-center sm:border-l border-[#e6dfd3] sm:pl-3">
+          <span className="text-[10px] font-extrabold uppercase text-[#171513]">Primary Engine</span>
+          <span className="text-[11px] text-[#c2410c] font-bold truncate">{primaryMuscles}</span>
+          <span className="text-[10px] text-[#70685e] italic truncate">Synergists: {synergistMuscles}</span>
         </div>
       </div>
     </div>
