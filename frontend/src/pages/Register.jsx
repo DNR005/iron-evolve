@@ -35,12 +35,14 @@ export const Register = () => {
       navigate('/onboarding');
     } catch (err) {
       const errData = err.response?.data;
-      if (typeof errData === 'object') {
+      if (errData?.detail) {
+        setError(errData.detail);
+      } else if (typeof errData === 'object' && Object.keys(errData).length > 0) {
         const firstKey = Object.keys(errData)[0];
         const msg = Array.isArray(errData[firstKey]) ? errData[firstKey][0] : errData[firstKey];
-        setError(`${firstKey}: ${msg}`);
+        setError(`${firstKey.replace('_', ' ')}: ${msg}`);
       } else {
-        setError('Registration failed. Check details.');
+        setError('Registration failed. Please check your details.');
       }
     } finally {
       setLoading(false);

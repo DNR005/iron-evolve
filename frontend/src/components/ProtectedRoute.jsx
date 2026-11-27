@@ -7,10 +7,12 @@ export const ProtectedRoute = ({ children, requireOnboarding = true }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090c12] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-zinc-400 font-mono tracking-wider text-sm uppercase">Loading Iron Forge...</span>
+      <div className="min-h-screen bg-[#fbfaf8] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#171513] border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-[#70685e] font-sans text-xs font-bold uppercase tracking-wider">
+            Loading Iron Forge...
+          </span>
         </div>
       </div>
     );
