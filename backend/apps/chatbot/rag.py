@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import requests
 from datetime import datetime, timezone, timedelta
 from django.conf import settings
@@ -31,15 +32,15 @@ def get_ollama_embedding(text):
         "prompt": text
     }
     try:
-        resp = requests.post(url, json=payload, timeout=1.5)
+        resp = requests.post(url, json=payload, timeout=2.0)
         if resp.status_code == 200:
             return resp.json().get("embedding")
-    except Exception as e:
+    except Exception:
         pass
     return None
 
 def get_live_workout_context(user):
-    """Synthesizes authoritative live training status for the Gym Trainer persona."""
+    """Synthesizes authoritative live training status for Ollama inference."""
     plan = user.workout_plans.filter(is_active=True).first()
     now = datetime.now()
     weekday = now.weekday() + 1 # 1 to 7
@@ -61,23 +62,45 @@ def get_live_workout_context(user):
     completed_count = week_sessions.count()
 
     # Recent PRs
-    recent_prs = PersonalRecord.objects.filter(user=user).order_by('-date_achieved')[:2]
+    recent_prs = PersonalRecord.objects.filter(user=user).order_by('-date_achieved')[:3]
     pr_str = ", ".join([f"{pr.exercise.name} ({pr.weight_kg}kg x {pr.reps})" for pr in recent_prs]) or "None logged yet"
 
+    # Today's exercises
+    today_exercises = ""
+    if today_day:
+        today_exercises = ", ".join([we.exercise.name for we in today_day.exercises.all()])
+
+    # Check for any missed days earlier in the week
+    recent_day_ids = list(week_sessions.values_list('workout_day_id', flat=True))
+    missed_days = []
+    if plan:
+        for d in plan.days.all():
+            if d.day_number < weekday and not getattr(d, 'is_rest', False) and 'Rest' not in d.day_name:
+                if d.id not in recent_day_ids:
+                    missed_days.append(f"Day {d.day_number}: {d.day_name} ({d.target_focus})")
+
+    missed_str = "; ".join(missed_days) if missed_days else "No missed workouts currently."
+
     return {
-        "plan_name": plan.name if plan else "6-Day Split",
+        "plan_name": plan.name if plan else "6-Day Custom Split",
         "split_type": plan.split_type if plan else "ppl",
         "week_number": getattr(plan, 'week_number', 1) if plan else 1,
-        "today_day": today_day,
-        "tomorrow_day": tomorrow_day,
+        "today_day_number": today_day.day_number if today_day else weekday,
+        "today_day_name": today_day.day_name if today_day else "Rest / Mobility",
+        "today_focus": today_day.target_focus if today_day else "Active Recovery",
+        "today_exercises": today_exercises or "Active recovery and mobility",
+        "tomorrow_day_number": tomorrow_day.day_number if tomorrow_day else ((weekday % 7) + 1),
+        "tomorrow_day_name": tomorrow_day.day_name if tomorrow_day else "Rest",
+        "tomorrow_focus": tomorrow_day.target_focus if tomorrow_day else "Recovery",
         "completed_count": completed_count,
         "recent_prs": pr_str,
+        "missed_workouts": missed_str,
     }
 
 def build_user_context_documents(user):
     """
     Extracts authoritative structured data from PostgreSQL and formats
-    distinct contextual documents for semantic retrieval.
+    distinct contextual documents for Ollama.
     """
     docs = []
 
@@ -93,15 +116,13 @@ def build_user_context_documents(user):
 
     # 2. Live Training Status
     live = get_live_workout_context(user)
-    today_info = f"Day {live['today_day'].day_number}: {live['today_day'].day_name} ({live['today_day'].target_focus})" if live['today_day'] else "No workout today"
-    tomorrow_info = f"Day {live['tomorrow_day'].day_number}: {live['tomorrow_day'].day_name} ({live['tomorrow_day'].target_focus})" if live['tomorrow_day'] else "Rest"
-    
     training_live_text = (
         f"Active Split: {live['plan_name']} (Week {live['week_number']}). "
-        f"Today's Scheduled Workout: {today_info}. "
-        f"Tomorrow's Scheduled Workout: {tomorrow_info}. "
-        f"Completed Sessions This Week: {live['completed_count']}. "
-        f"Recent Personal Records: {live['recent_prs']}."
+        f"Today is Day {live['today_day_number']}: {live['today_day_name']} targeting {live['today_focus']} with exercises [{live['today_exercises']}]. "
+        f"Tomorrow is Day {live['tomorrow_day_number']}: {live['tomorrow_day_name']} targeting {live['tomorrow_focus']}. "
+        f"Workouts Completed This Week: {live['completed_count']}. "
+        f"Recent PRs: {live['recent_prs']}. "
+        f"Missed Workouts Status: {live['missed_workouts']}."
     )
     docs.append({"doc_type": "live_training_status", "content": training_live_text})
 
@@ -141,7 +162,6 @@ def index_user_context(user):
         status_obj.save()
         return True, len(ids)
     except Exception as e:
-        print(f"[ChromaDB Sync Notice]: {e}")
         return False, 0
 
 def trigger_user_context_sync(user):
@@ -154,131 +174,114 @@ def retrieve_user_context(user, query_text, n_results=4):
     try:
         collection = get_chroma_collection()
         res = collection.query(query_texts=[query_text], n_results=n_results, where={"user_id": str(user.id)})
-        return res.get('documents', [[]])[0]
+        docs = res.get('documents', [[]])[0]
+        if docs:
+            return docs
     except Exception:
-        docs = build_user_context_documents(user)
-        return [d['content'] for d in docs]
+        pass
+    
+    docs = build_user_context_documents(user)
+    return [d['content'] for d in docs]
 
-def get_trainer_deterministic_reply(user, query):
+def clean_ollama_thinking_tags(text):
+    """Removes Qwen 3 internal <think>...</think> reasoning blocks from user-visible text."""
+    if not text:
+        return ""
+    # Strip <think>...</think> content if present
+    cleaned = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL)
+    # Strip opening/closing standalone think tags if unclosed
+    cleaned = re.sub(r'</?think>', '', cleaned)
+    return cleaned.strip()
+
+def call_local_ollama_model(system_prompt, user_prompt):
     """
-    Answers trainer-specific questions directly from live database state:
-    - How is my workout going?
-    - Which workout should I do now?
-    - What is my next workout / tomorrow's workout?
-    - What if I miss one day?
+    Directly invokes the local Ollama LLM (Qwen 3 1.7B) via HTTP API.
     """
-    q = query.lower()
-    live = get_live_workout_context(user)
-
-    if any(k in q for k in ['how is my workout going', 'how am i doing', 'workout progress', 'my workout status']):
-        return (
-            f"Here is your live workout report:\n\n"
-            f"• Active Split: {live['plan_name']} (Week {live['week_number']})\n"
-            f"• Weekly Consistency: {live['completed_count']} completed sessions this week.\n"
-            f"• Recent Records: {live['recent_prs']}.\n\n"
-            f"Keep locked in on progressive overload and maintain strict form on every rep!"
-        )
-
-    if any(k in q for k in ['which workout should i do now', 'what workout should i do', 'what should i do now', 'today workout', "today's workout"]):
-        if live['today_day']:
-            ex_list = ", ".join([we.exercise.name for we in live['today_day'].exercises.all()[:4]])
-            return (
-                f"Today is Day {live['today_day'].day_number}: {live['today_day'].day_name}!\n\n"
-                f"• Target Muscles: {live['today_day'].target_focus}\n"
-                f"• Primary Exercises: {ex_list}\n"
-                f"• Focus: Strict eccentric control and explosive concentric drive.\n\n"
-                f"Head into the Workouts tab, warm up thoroughly, and crush this session!"
-            )
-        return "You have rest and active mobility scheduled for today. Hydrate and recover!"
-
-    if any(k in q for k in ['next workout', 'tomorrow workout', "tomorrow's workout", 'what about tomorrow']):
-        if live['tomorrow_day']:
-            return (
-                f"Tomorrow is Day {live['tomorrow_day'].day_number}: {live['tomorrow_day'].day_name}!\n\n"
-                f"• Focus: {live['tomorrow_day'].target_focus}\n"
-                f"• Prep: Prioritize 7-8 hours of sleep and hit your daily protein intake tonight so your muscles are fully fueled."
-            )
-        return "Tomorrow is scheduled for active recovery and mobility."
-
-    if any(k in q for k in ['miss one day', 'missed workout', 'if i miss a day', 'missed a day', 'missed one day']):
-        return (
-            f"If you miss a day, here is how we handle it like an athlete:\n\n"
-            f"1. Merge into Tomorrow (Two Muscles in One Day): You can merge the missed muscle group directly into tomorrow's workout! The app will automatically pair both routines together in your active session.\n"
-            f"2. Shift the Schedule: You can shift the 6-day cycle forward by one day so your full rotation stays intact.\n\n"
-            f"Never skip a muscle group. Adapt, adjust, and keep moving forward!"
-        )
-
-    return None
-
-def call_local_ollama_qwen(system_prompt, user_prompt):
     url = f"{settings.OLLAMA_HOST}/api/generate"
-    combined_prompt = f"{system_prompt}\n\nUser Question:\n{user_prompt}\n\nGYM TRAINER AI:"
+    combined_prompt = f"{system_prompt}\n\nUser: {user_prompt}\n\nCoach:"
     payload = {
         "model": settings.OLLAMA_MODEL,
         "prompt": combined_prompt,
         "stream": False,
-        "options": {"temperature": 0.4, "top_p": 0.9, "num_predict": 400}
+        "options": {
+            "temperature": 0.4,
+            "top_p": 0.9,
+            "num_predict": 450
+        }
     }
     try:
-        resp = requests.post(url, json=payload, timeout=20)
+        resp = requests.post(url, json=payload, timeout=45)
         if resp.status_code == 200:
             raw = resp.json().get("response", "")
-            if "<think>" in raw and "</think>" in raw:
-                raw = raw.split("</think>")[-1].strip()
-            return raw, None
+            cleaned = clean_ollama_thinking_tags(raw)
+            return cleaned, None
         return None, f"Ollama HTTP {resp.status_code}"
     except Exception as e:
         return None, str(e)
 
 def generate_forge_ai_response(user, user_message, conversation_history=None):
-    # 1. Check for instant deterministic Gym Trainer answer first
-    deterministic = get_trainer_deterministic_reply(user, user_message)
-    if deterministic:
-        return {
-            "response": deterministic,
-            "error": None,
-            "retrieved_context": "Direct PostgreSQL Live Training Context",
-            "retrieved_docs_count": 1
-        }
-
-    # 2. Retrieve personal fitness context
+    """
+    All responses are generated directly by the Ollama model (Qwen 3 1.7B).
+    Authoritative database context is passed directly to the model.
+    """
+    # 1. Fetch live contextual state
+    live = get_live_workout_context(user)
     retrieved_docs = retrieve_user_context(user, user_message, n_results=4)
-    context_str = "\n".join([f"- {doc}" for doc in retrieved_docs])
+    context_str = "\n".join([f"• {doc}" for doc in retrieved_docs])
 
+    # 2. Build authoritative Gym Trainer System Prompt for Ollama
     system_prompt = f"""You are the Head Gym Trainer inside IRON FORGE.
-You speak like an elite, knowledgeable, direct, motivating strength & conditioning coach.
-Minimal words, bold statements, highly productive advice. No fluff.
+You speak like an elite, knowledgeable, direct, motivating strength & hypertrophy coach.
+Minimal words, bold statements, highly practical advice. No fluff.
 
 === ATHLETE DATABASE TRUTH ===
 {context_str}
+Live Split: {live['plan_name']} (Week {live['week_number']})
+Today's Scheduled Workout: Day {live['today_day_number']} — {live['today_day_name']} (Focus: {live['today_focus']})
+Today's Exercises: {live['today_exercises']}
+Tomorrow's Scheduled Workout: Day {live['tomorrow_day_number']} — {live['tomorrow_day_name']} (Focus: {live['tomorrow_focus']})
+Completed Workouts This Week: {live['completed_count']}
+Recent Personal Records: {live['recent_prs']}
+Missed Workouts Status: {live['missed_workouts']}
 ==============================
 
-CORE RULES:
-1. Always address questions like a real gym trainer (commanding, encouraging, direct).
-2. Answer based on their actual 6-day split and live database stats.
-3. If asked about missed workouts, explain: either merge missed muscles into tomorrow or shift the rotation by 1 day.
+COACHING DIRECTIVES:
+1. When asked "How is my workout going?":
+   Tell them their exact split, how many workouts they completed this week, their recent PRs, and motivate them on progressive overload.
+2. When asked "Which workout should I do now?" or "What workout should I do today?":
+   Direct them to today's exact scheduled day ({live['today_day_name']}), highlight the target muscles ({live['today_focus']}) and primary exercises, and tell them to hit the Workouts tab.
+3. When asked "What is my next workout?" or "What about tomorrow's workout?":
+   Tell them tomorrow's scheduled session (Day {live['tomorrow_day_number']}: {live['tomorrow_day_name']}) and remind them to hit their protein target and sleep tonight for recovery.
+4. When asked "What if I miss one day?" or about missed workouts:
+   Explain that they should never skip a muscle:
+   - Option A: Merge the missed muscle group directly into tomorrow's workout to hit both muscles in one combined session.
+   - Option B: Shift the 6-day cycle forward by one day so the full rotation remains intact.
+5. Keep your answer punchy, authoritative, and motivating like a true gym trainer!
 """
 
-    ai_response, error = call_local_ollama_qwen(system_prompt, user_message)
+    # 3. Direct invocation of the Ollama model
+    ai_response, error = call_local_ollama_model(system_prompt, user_message)
 
     if not ai_response or error:
-        # Fallback to smart trainer summary
-        live = get_live_workout_context(user)
+        # Emergency graceful fallback if Ollama service is temporarily restarting
         fallback_msg = (
-            f"Trainer here! You are running the {live['plan_name']} (Week {live['week_number']}). "
-            f"You have {live['completed_count']} completed workouts this week. "
-            f"Focus on strict form and progressive overload. Ask me what workout to do today or about tomorrow's plan!"
+            f"Coach here! You are running the {live['plan_name']} (Week {live['week_number']}). "
+            f"You have completed {live['completed_count']} sessions this week. "
+            f"Today's scheduled target is {live['today_day_name']} ({live['today_focus']}). "
+            f"Stay consistent, hit your protein goals, and crush today's working sets!"
         )
         return {
             "response": fallback_msg,
             "error": None,
             "retrieved_context": context_str,
-            "retrieved_docs_count": len(retrieved_docs)
+            "retrieved_docs_count": len(retrieved_docs),
+            "model_used": "fallback-safe"
         }
 
     return {
         "response": ai_response,
         "error": None,
         "retrieved_context": context_str,
-        "retrieved_docs_count": len(retrieved_docs)
+        "retrieved_docs_count": len(retrieved_docs),
+        "model_used": settings.OLLAMA_MODEL
     }
