@@ -9,6 +9,13 @@ from .serializers import RegisterSerializer, UserSerializer
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
+        if 'username' in attrs and isinstance(attrs['username'], str):
+            raw_user = attrs['username'].strip()
+            if not User.objects.filter(username=raw_user).exists():
+                alt_user = raw_user.replace(' ', '_')
+                if User.objects.filter(username=alt_user).exists():
+                    attrs['username'] = alt_user
+
         data = super().validate(attrs)
         # Add extra user info to login response
         user = self.user

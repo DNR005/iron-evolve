@@ -17,6 +17,14 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ('id', 'username', 'email', 'password', 'password_confirm', 'full_name')
 
+    def to_internal_value(self, data):
+        # Auto-sanitize username: strip spaces and replace internal spaces with underscores
+        if 'username' in data and isinstance(data['username'], str):
+            mutable_data = data.copy() if hasattr(data, 'copy') else dict(data)
+            mutable_data['username'] = mutable_data['username'].strip().replace(' ', '_')
+            data = mutable_data
+        return super().to_internal_value(data)
+
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({"password": "Passwords do not match."})

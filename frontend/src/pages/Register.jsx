@@ -17,7 +17,12 @@ export const Register = () => {
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let val = e.target.value;
+    if (e.target.name === 'username') {
+      // Auto-replace spaces with underscores as user types
+      val = val.replace(/\s+/g, '_');
+    }
+    setFormData({ ...formData, [e.target.name]: val });
   };
 
   const handleSubmit = async (e) => {
@@ -41,8 +46,10 @@ export const Register = () => {
         const firstKey = Object.keys(errData)[0];
         const msg = Array.isArray(errData[firstKey]) ? errData[firstKey][0] : errData[firstKey];
         setError(`${firstKey.replace('_', ' ')}: ${msg}`);
+      } else if (err.message && err.message.toLowerCase().includes('network')) {
+        setError('Cannot connect to backend server. Make sure the server is running on http://127.0.0.1:8000.');
       } else {
-        setError('Registration failed. Please check your details.');
+        setError(err.message || 'Registration failed. Please check your details.');
       }
     } finally {
       setLoading(false);
@@ -90,7 +97,7 @@ export const Register = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[#70685e] mb-1">
-              Username
+              Username <span className="text-[10px] text-[#a8a29e] lowercase font-normal">(spaces auto-converted to _)</span>
             </label>
             <input
               type="text"
@@ -98,7 +105,7 @@ export const Register = () => {
               required
               value={formData.username}
               onChange={handleChange}
-              placeholder="username"
+              placeholder="e.g. dhanush_bhai"
               className="w-full px-3.5 py-2.2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] placeholder-[#a8a29e] focus:outline-none focus:border-[#171513] text-sm font-medium transition-colors"
             />
           </div>
