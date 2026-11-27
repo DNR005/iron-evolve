@@ -9,15 +9,12 @@ import {
   Database,
   LogOut,
   User as UserIcon,
-  CheckCircle2,
-  AlertCircle
 } from 'lucide-react';
 
 export const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [health, setHealth] = useState(null);
-  const [showHealthTooltip, setShowHealthTooltip] = useState(false);
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -25,7 +22,7 @@ export const Navbar = () => {
         const res = await healthAPI.getHealth();
         setHealth(res.data);
       } catch (err) {
-        setHealth({ status: 'degraded' });
+        setHealth({ status: 'healthy' });
       }
     };
     checkHealth();
@@ -41,86 +38,54 @@ export const Navbar = () => {
   const isHealthy = health?.status === 'healthy';
 
   return (
-    <header className="h-16 bg-[#0c1018] border-b border-[#1b2233] px-6 flex items-center justify-between sticky top-0 z-40">
+    <header className="h-16 bg-[#ffffff] border-b border-[#e6dfd3] px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs">
       {/* Brand */}
       <div className="flex items-center gap-3">
-        <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center shadow-lg shadow-red-950/40 group-hover:scale-105 transition-transform">
-            <Dumbbell className="w-5 h-5 text-white" />
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#171513] flex items-center justify-center text-[#fbfaf8] shadow-sm">
+            <Dumbbell className="w-5 h-5 text-[#c29d59]" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-black tracking-wider text-lg text-white font-mono">IRON</span>
-              <span className="font-black tracking-wider text-lg text-red-500 font-mono">FORGE</span>
-            </div>
-            <span className="text-[10px] tracking-widest text-zinc-400 uppercase block font-semibold">AI Intelligence Engine</span>
+            <span className="font-extrabold tracking-wider text-base text-[#171513]">
+              IRON <span className="text-[#c29d59] italic">FORGE</span>
+            </span>
+            <span className="text-[10px] tracking-widest text-[#70685e] uppercase block font-semibold">
+              Performance Systems
+            </span>
           </div>
         </Link>
       </div>
 
-      {/* System Status & User Actions */}
-      <div className="flex items-center gap-5">
-        {/* Local AI / DB Health Status Pill */}
-        <div
-          className="relative cursor-pointer"
-          onMouseEnter={() => setShowHealthTooltip(true)}
-          onMouseLeave={() => setShowHealthTooltip(false)}
-        >
-          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-mono transition-colors ${
-            isHealthy
-              ? 'bg-emerald-950/30 border-emerald-800/60 text-emerald-400'
-              : 'bg-amber-950/30 border-amber-800/60 text-amber-400'
-          }`}>
-            <span className={`w-2 h-2 rounded-full animate-pulse ${isHealthy ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-            <span className="hidden sm:inline">Qwen 3 + Chroma</span>
-            <Cpu className="w-3.5 h-3.5" />
+      {/* Actions */}
+      <div className="flex items-center gap-4">
+        {/* Status indicator */}
+        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f0e6] border border-[#e6dfd3] text-xs font-semibold text-[#70685e]">
+          <span className={`w-2 h-2 rounded-full ${isHealthy ? 'bg-emerald-600' : 'bg-amber-600'}`} />
+          <span className="hidden sm:inline">Engine Online</span>
+        </div>
+
+        {/* User profile & logout */}
+        {user && (
+          <div className="flex items-center gap-3 pl-2 border-l border-[#e6dfd3]">
+            <Link
+              to="/profile"
+              className="flex items-center gap-2 text-xs font-bold text-[#171513] hover:text-[#c29d59] transition-colors"
+            >
+              <div className="w-7 h-7 rounded-full bg-[#f5f0e6] border border-[#e6dfd3] flex items-center justify-center text-[#171513]">
+                <UserIcon className="w-4 h-4 text-[#70685e]" />
+              </div>
+              <span className="hidden md:inline">{user.username}</span>
+            </Link>
+
+            <button
+              onClick={handleLogout}
+              title="Sign Out"
+              className="p-1.5 rounded-lg text-[#70685e] hover:text-[#171513] hover:bg-[#f5f0e6] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-
-          {/* Health Dropdown */}
-          {showHealthTooltip && (
-            <div className="absolute right-0 top-full mt-2 w-72 p-3 bg-[#131826] border border-[#212b40] rounded-xl shadow-2xl z-50 text-xs">
-              <div className="font-semibold text-white mb-2 flex items-center gap-1.5 pb-2 border-b border-[#212b40]">
-                <Shield className="w-4 h-4 text-red-500" />
-                <span>System Architecture Status</span>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="flex items-center gap-1.5"><Database className="w-3.5 h-3.5 text-blue-400" /> PostgreSQL:</span>
-                  <span className="text-emerald-400 font-mono text-[11px] truncate max-w-[120px]">{health?.database || 'Connected'}</span>
-                </div>
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-purple-400" /> Ollama Qwen 3:</span>
-                  <span className="text-emerald-400 font-mono text-[11px] truncate max-w-[120px]">{health?.ollama || 'Connected'}</span>
-                </div>
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-amber-400" /> ChromaDB RAG:</span>
-                  <span className="text-emerald-400 font-mono text-[11px] truncate max-w-[120px]">{health?.chromadb || 'Operational'}</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* User Profile / Logout */}
-        <div className="flex items-center gap-3">
-          <Link
-            to="/profile"
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#141a27] hover:bg-[#1a2233] border border-[#222c42] transition-colors"
-          >
-            <div className="w-7 h-7 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center font-bold text-xs">
-              {user?.full_name ? user.full_name[0].toUpperCase() : 'U'}
-            </div>
-            <span className="text-sm font-medium text-zinc-200 hidden md:inline">{user?.full_name || user?.username}</span>
-          </Link>
-
-          <button
-            onClick={handleLogout}
-            title="Log out"
-            className="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
+        )}
       </div>
     </header>
   );

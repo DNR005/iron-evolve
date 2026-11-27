@@ -139,8 +139,8 @@ class IronForgeCoreTests(TestCase):
             defaults={"available_days": 4, "workout_duration": 60, "experience": "intermediate"}
         )
         plan = generate_personalized_workout_plan(self.user_a)
-        self.assertEqual(plan.days.count(), 4)
-        for day in plan.days.all():
+        self.assertEqual(plan.days.count(), 7)  # 6 scheduled workout days + 1 rest day
+        for day in plan.days.filter(day_number__lte=6):
             self.assertTrue(day.exercises.count() >= 3)
 
         self.client.force_authenticate(user=self.user_a)

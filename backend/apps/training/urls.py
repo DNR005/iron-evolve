@@ -9,7 +9,9 @@ from .views import (
     CompleteWorkoutSessionView,
     ReplaceExerciseView,
     ExerciseListView,
-    ProgressiveOverloadView
+    ProgressiveOverloadView,
+    MissedWorkoutStatusView,
+    ShiftScheduleView
 )
 
 urlpatterns = [
@@ -23,4 +25,6 @@ urlpatterns = [
     path('exercise/replace/', ReplaceExerciseView.as_view(), name='replace_exercise'),
     path('exercises/', ExerciseListView.as_view(), name='exercise_list'),
     path('progression/<int:exercise_id>/', ProgressiveOverloadView.as_view(), name='progression_check'),
+    path('missed-status/', MissedWorkoutStatusView.as_view(), name='missed_status'),
+    path('shift-schedule/', ShiftScheduleView.as_view(), name='shift_schedule'),
 ]

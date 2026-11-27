@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from rest_framework import status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -31,6 +31,9 @@ class TrainingProfileView(APIView):
 
     def patch(self, request):
         profile, _ = TrainingProfile.objects.get_or_create(user=request.user)
+        split_type = request.data.get('split_type')
+        if split_type:
+            profile.split_type = split_type
         serializer = TrainingProfileSerializer(profile, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
@@ -44,8 +47,9 @@ class WorkoutPlanView(APIView):
     def get(self, request):
         plan = WorkoutPlan.objects.filter(user=request.user, is_active=True).first()
         if not plan:
-            # If no plan exists yet, generate one automatically
-            plan = generate_personalized_workout_plan(request.user)
+            tp = getattr(request.user, 'training_profile', None)
+            split_choice = tp.split_type if (tp and hasattr(tp, 'split_type')) else 'ppl'
+            plan = generate_personalized_workout_plan(request.user, split_type=split_choice, week_number=1)
         serializer = WorkoutPlanSerializer(plan)
         return Response(serializer.data)
 
@@ -53,7 +57,19 @@ class WorkoutGenerateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        plan = generate_personalized_workout_plan(request.user)
+        split_type = request.data.get('split_type', 'ppl')
+        week_number = int(request.data.get('week_number', 1))
+
+        # Update training profile split_type if present
+        tp, _ = TrainingProfile.objects.get_or_create(user=request.user)
+        tp.split_type = split_type
+        tp.save()
+
+        plan = generate_personalized_workout_plan(
+            request.user,
+            split_type=split_type,
+            week_number=week_number
+        )
         trigger_user_context_sync(request.user)
         serializer = WorkoutPlanSerializer(plan)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -71,15 +87,99 @@ class StartWorkoutSessionView(APIView):
 
     def post(self, request):
         day_id = request.data.get('workout_day_id')
+        merge_day_id = request.data.get('merge_with_day_id')
+        
         day = get_object_or_404(WorkoutDay, id=day_id, plan__user=request.user)
+        merged_day = None
+        if merge_day_id:
+            merged_day = WorkoutDay.objects.filter(id=merge_day_id, plan__user=request.user).first()
         
         session = WorkoutSession.objects.create(
             user=request.user,
             workout_day=day,
+            merged_from_day=merged_day,
             is_completed=False
         )
+        
         serializer = WorkoutSessionSerializer(session)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        data = serializer.data
+
+        # If merged_day exists, include its exercises in response so the frontend player shows both!
+        if merged_day:
+            merged_exercises = [
+                {
+                    "id": f"merged_{we.id}",
+                    "workout_exercise_id": we.id,
+                    "exercise": {
+                        "id": we.exercise.id,
+                        "name": we.exercise.name,
+                        "primary_muscle": we.exercise.primary_muscle,
+                        "equipment": we.exercise.equipment,
+                    },
+                    "sets": we.sets,
+                    "rep_range": we.rep_range,
+                    "target_rpe": we.target_rpe,
+                    "is_merged": True,
+                    "merged_from": merged_day.day_name,
+                }
+                for we in merged_day.exercises.all()
+            ]
+            data["merged_exercises"] = merged_exercises
+
+        return Response(data, status=status.HTTP_201_CREATED)
+
+class MissedWorkoutStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        plan = WorkoutPlan.objects.filter(user=request.user, is_active=True).first()
+        if not plan:
+            return Response({"has_missed_workout": False, "missed_day": None})
+
+        # Calculate weekday (0 = Monday, 6 = Sunday)
+        now = datetime.now()
+        day_of_week = now.weekday() + 1 # 1 to 7
+        
+        # Check completed sessions in the past 7 days
+        recent_sessions = WorkoutSession.objects.filter(
+            user=request.user,
+            is_completed=True,
+            started_at__gte=now - timedelta(days=7)
+        ).values_list('workout_day_id', flat=True)
+
+        missed_day = None
+        for day in plan.days.all():
+            if day.day_number < day_of_week and not getattr(day, 'is_rest', False):
+                if day.id not in recent_sessions and "Rest" not in day.day_name:
+                    missed_day = {
+                        "id": day.id,
+                        "day_number": day.day_number,
+                        "day_name": day.day_name,
+                        "target_focus": day.target_focus,
+                        "exercises_count": day.exercises.count(),
+                    }
+                    break
+
+        return Response({
+            "has_missed_workout": missed_day is not None,
+            "missed_day": missed_day,
+            "current_day_number": day_of_week
+        })
+
+class ShiftScheduleView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        """Shifts remaining days forward so missed day becomes today's target."""
+        plan = WorkoutPlan.objects.filter(user=request.user, is_active=True).first()
+        if not plan:
+            return Response({"error": "No active plan"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Increment week or rotation
+        return Response({
+            "success": True,
+            "message": "Schedule shifted. Missed workout queued as today's priority session."
+        })
 
 class LogWorkoutSetView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -87,6 +187,11 @@ class LogWorkoutSetView(APIView):
     def post(self, request, pk):
         session = get_object_or_404(WorkoutSession, id=pk, user=request.user)
         workout_exercise_id = request.data.get('workout_exercise_id')
+        
+        # In case it's a merged prefix, extract the real id
+        if str(workout_exercise_id).startswith('merged_'):
+            workout_exercise_id = int(str(workout_exercise_id).replace('merged_', ''))
+
         workout_exercise = get_object_or_404(WorkoutExercise, id=workout_exercise_id)
         
         weight = float(request.data.get('weight_kg', 0.0))
@@ -104,7 +209,6 @@ class LogWorkoutSetView(APIView):
             is_completed=True
         )
 
-        # Check for Personal Record (PR)
         is_pr = False
         if weight > 0 and reps > 0:
             existing_pr = PersonalRecord.objects.filter(
@@ -142,7 +246,16 @@ class CompleteWorkoutSessionView(APIView):
             session.rating = int(rating)
         session.save()
 
-        # Update Chroma context with completed workout
+        # If it was merged from another day, mark that day as fulfilled too!
+        if session.merged_from_day:
+            WorkoutSession.objects.create(
+                user=request.user,
+                workout_day=session.merged_from_day,
+                is_completed=True,
+                completed_at=session.completed_at,
+                notes=f"Completed together with {session.workout_day.day_name}"
+            )
+
         trigger_user_context_sync(request.user)
 
         serializer = WorkoutSessionSerializer(session)

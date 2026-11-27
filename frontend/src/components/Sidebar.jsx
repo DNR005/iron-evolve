@@ -11,20 +11,20 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { name: 'Command Center', path: '/', icon: LayoutDashboard },
-  { name: 'Train', path: '/train', icon: Dumbbell },
-  { name: 'Fuel', path: '/fuel', icon: UtensilsCrossed },
-  { name: 'Forge AI', path: '/forge-ai', icon: Bot, highlight: true },
-  { name: 'Evolve', path: '/evolve', icon: TrendingUp },
-  { name: 'Profile & Settings', path: '/profile', icon: Settings },
+  { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { name: 'Workouts', path: '/train', icon: Dumbbell },
+  { name: 'Nutrition', path: '/fuel', icon: UtensilsCrossed },
+  { name: 'AI Trainer', path: '/forge-ai', icon: Bot, highlight: true },
+  { name: 'Progress', path: '/evolve', icon: TrendingUp },
+  { name: 'Settings', path: '/profile', icon: Settings },
 ];
 
 export const Sidebar = () => {
   return (
-    <aside className="w-64 bg-[#0a0d15] border-r border-[#1a2133] flex flex-col justify-between shrink-0 min-h-[calc(100vh-4rem)]">
-      <div className="py-6 px-4 space-y-1.5">
-        <div className="px-3 pb-3 text-[11px] font-mono tracking-wider text-zinc-400 uppercase font-semibold">
-          Core Operations
+    <aside className="w-60 bg-[#fbfaf8] border-r border-[#e6dfd3] flex flex-col justify-between shrink-0 min-h-[calc(100vh-4rem)]">
+      <div className="py-6 px-3 space-y-1">
+        <div className="px-3 pb-2 text-[10px] tracking-wider text-[#70685e] uppercase font-bold">
+          Navigation
         </div>
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -34,28 +34,30 @@ export const Sidebar = () => {
               to={item.path}
               end={item.path === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all group ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition-all group ${
                   isActive
-                    ? 'bg-gradient-to-r from-red-600/20 to-red-600/5 text-white border border-red-500/40 shadow-sm shadow-red-950/20'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#121724] border border-transparent'
-                } ${item.highlight && !isActive ? 'hover:border-purple-500/30' : ''}`
+                    ? 'bg-[#171513] text-[#fbfaf8] shadow-xs'
+                    : 'text-[#70685e] hover:text-[#171513] hover:bg-[#f5f0e6]'
+                }`
               }
             >
               {({ isActive }) => (
                 <>
                   <Icon
-                    className={`w-5 h-5 transition-colors ${
+                    className={`w-4 h-4 transition-colors ${
                       isActive
-                        ? 'text-red-500'
-                        : item.highlight
-                        ? 'text-purple-400 group-hover:text-purple-300'
-                        : 'text-zinc-400 group-hover:text-zinc-200'
+                        ? 'text-[#c29d59]'
+                        : 'text-[#70685e] group-hover:text-[#171513]'
                     }`}
                   />
                   <span>{item.name}</span>
                   {item.highlight && (
-                    <span className="ml-auto flex items-center gap-1 text-[10px] font-mono uppercase bg-purple-950/60 text-purple-300 border border-purple-800/40 px-1.5 py-0.5 rounded-md">
-                      <Sparkles className="w-2.5 h-2.5" /> AI
+                    <span className={`ml-auto text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded ${
+                      isActive
+                        ? 'bg-[#c29d59] text-[#171513]'
+                        : 'bg-[#f5f0e6] text-[#c29d59] border border-[#e6dfd3]'
+                    }`}>
+                      Coach
                     </span>
                   )}
                 </>
@@ -65,13 +67,13 @@ export const Sidebar = () => {
         })}
       </div>
 
-      {/* Philosophy Banner */}
-      <div className="p-4 m-4 rounded-xl bg-gradient-to-br from-[#121622] to-[#0c0f18] border border-[#1d2538]">
-        <div className="text-[10px] font-mono tracking-widest text-red-400 uppercase font-semibold mb-1">
-          Iron Forge Principle
+      {/* Minimal Footer */}
+      <div className="p-3 m-3 rounded-xl bg-[#f5f0e6] border border-[#e6dfd3]">
+        <div className="text-[10px] tracking-widest text-[#171513] uppercase font-bold mb-0.5">
+          Focus
         </div>
-        <p className="text-xs text-zinc-400 leading-relaxed italic">
-          "Understand the user. Build the plan. Track the journey. Adapt when life changes."
+        <p className="text-[11px] text-[#70685e] leading-snug italic font-medium">
+          "Consistency breeds results."
         </p>
       </div>
     </aside>

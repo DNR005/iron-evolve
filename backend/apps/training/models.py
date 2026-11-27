@@ -55,6 +55,7 @@ class WorkoutPlan(models.Model):
     name = models.CharField(max_length=150)
     goal = models.CharField(max_length=50, default='recomposition')
     split_type = models.CharField(max_length=100)
+    week_number = models.IntegerField(default=1)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -101,6 +102,7 @@ class WorkoutSession(models.Model):
     notes = models.TextField(blank=True)
     rating = models.IntegerField(null=True, blank=True, help_text="1 to 5 stars")
     is_completed = models.BooleanField(default=False)
+    merged_from_day = models.ForeignKey(WorkoutDay, on_delete=models.SET_NULL, null=True, blank=True, related_name='merged_sessions')
 
     class Meta:
         ordering = ['-started_at']

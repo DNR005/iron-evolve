@@ -86,14 +86,16 @@ export const trainingAPI = {
   getProfile: () => api.get('/api/training/profile/'),
   updateProfile: (data) => api.patch('/api/training/profile/', data),
   getPlan: () => api.get('/api/training/plan/'),
-  generatePlan: () => api.post('/api/training/generate/'),
+  generatePlan: (data) => api.post('/api/training/generate/', data || {}),
   getDayDetail: (id) => api.get(`/api/training/workouts/${id}/`),
-  startSession: (workout_day_id) => api.post('/api/training/session/start/', { workout_day_id }),
+  startSession: (workout_day_id, merge_with_day_id) => api.post('/api/training/session/start/', { workout_day_id, merge_with_day_id }),
   logSet: (sessionId, data) => api.post(`/api/training/session/${sessionId}/log-set/`, data),
   completeSession: (sessionId, data) => api.post(`/api/training/session/${sessionId}/complete/`, data),
   replaceExercise: (data) => api.post('/api/training/exercise/replace/', data),
   getExercises: (params) => api.get('/api/training/exercises/', { params }),
   getProgression: (exerciseId) => api.get(`/api/training/progression/${exerciseId}/`),
+  getMissedStatus: () => api.get('/api/training/missed-status/'),
+  shiftSchedule: () => api.post('/api/training/shift-schedule/'),
 };
 
 export const nutritionAPI = {

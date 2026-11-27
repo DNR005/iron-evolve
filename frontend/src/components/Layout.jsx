@@ -5,7 +5,7 @@ import { Sidebar } from './Sidebar';
 
 export const Layout = () => {
   return (
-    <div className="min-h-screen bg-[#090c12] text-zinc-100 flex flex-col">
+    <div className="min-h-screen bg-[#fbfaf8] text-[#171513] flex flex-col font-sans">
       <Navbar />
       <div className="flex flex-1">
         <Sidebar />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Dumbbell, ArrowRight, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
+import { Dumbbell, ArrowRight, AlertCircle } from 'lucide-react';
 
 export const Login = () => {
   const [username, setUsername] = useState('');
@@ -35,32 +35,31 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#080b11] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background ambient accents */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-red-600/10 blur-[120px] rounded-full pointer-events-none" />
-
-      <div className="w-full max-w-md bg-[#0e121c] border border-[#1c2436] rounded-2xl p-8 shadow-2xl relative z-10">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center shadow-lg shadow-red-950/50 mb-3">
-            <Dumbbell className="w-7 h-7 text-white" />
+    <div className="min-h-screen bg-[#fbfaf8] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-[#ffffff] border border-[#e6dfd3] rounded-2xl p-8 shadow-sm">
+        {/* Header */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-12 h-12 rounded-xl bg-[#171513] flex items-center justify-center text-[#fbfaf8] shadow-xs mb-3">
+            <Dumbbell className="w-6 h-6 text-[#c29d59]" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight font-mono text-white">
-            IRON <span className="text-red-500">FORGE</span>
+          <h1 className="text-xl font-extrabold tracking-tight text-[#171513]">
+            IRON <span className="text-[#c29d59] italic">FORGE</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">Autonomous Human Optimization & Adaptive Fitness</p>
+          <p className="text-xs text-[#70685e] mt-1 font-medium italic">
+            Elite Training & Adaptive Architecture
+          </p>
         </div>
 
         {error && (
-          <div className="mb-5 p-3.5 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          <div className="mb-4 p-3 rounded-xl bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#70685e] mb-1.5">
               Username
             </label>
             <input
@@ -68,13 +67,13 @@ export const Login = () => {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. warrior"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white placeholder-zinc-400 focus:outline-none focus:border-red-500 transition-colors text-sm"
+              placeholder="Username"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] placeholder-[#a8a29e] focus:outline-none focus:border-[#171513] text-sm font-medium transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#70685e] mb-1.5">
               Password
             </label>
             <input
@@ -83,43 +82,40 @@ export const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#141a27] border border-[#232c42] text-white placeholder-zinc-400 focus:outline-none focus:border-red-500 transition-colors text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] placeholder-[#a8a29e] focus:outline-none focus:border-[#171513] text-sm font-medium transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-semibold text-sm shadow-lg shadow-red-950/50 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-sm shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
-              <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+              <span className="animate-spin w-4 h-4 border-2 border-[#fbfaf8] border-t-transparent rounded-full" />
             ) : (
               <>
-                <span>Enter Command Center</span>
+                <span>Sign In</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
         </form>
 
-        {/* Demo Account Button */}
-        <div className="mt-6 pt-5 border-t border-[#1c2436] flex flex-col items-center gap-3">
+        <div className="mt-5 pt-4 border-t border-[#e6dfd3] flex items-center justify-between text-xs">
           <button
             type="button"
             onClick={handleDemoFill}
-            className="w-full py-2 px-3 rounded-lg bg-[#141a27] hover:bg-[#1a2233] border border-[#242f47] text-xs font-mono text-zinc-300 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="text-[#70685e] hover:text-[#171513] font-bold cursor-pointer"
           >
-            <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-            <span>Load Demo Account (warrior / forge123)</span>
+            Demo Auto-Fill
           </button>
-
-          <p className="text-xs text-zinc-400 text-center">
-            New to Iron Forge?{' '}
-            <Link to="/register" className="text-red-400 hover:text-red-300 font-medium">
-              Create an account
-            </Link>
-          </p>
+          <Link
+            to="/register"
+            className="text-[#c29d59] hover:underline font-bold"
+          >
+            Create Account
+          </Link>
         </div>
       </div>
     </div>

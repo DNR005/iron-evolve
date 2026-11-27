@@ -2,7 +2,16 @@
 
 > "Understand the user. Build the plan. Track the journey. Adapt when life changes."
 
-IRON FORGE is an intelligent, personalized full-stack fitness management application powered by a React frontend, Django REST backend, PostgreSQL relational database, persistent ChromaDB vector store, and a local Ollama AI engine running **Qwen 3 1.7B** (`qwen3:1.7b`) with embeddings via **nomic-embed-text**.
+IRON FORGE is an intelligent, personalized full-stack fitness management application powered by a React 19 frontend, Django REST backend, PostgreSQL relational database, persistent ChromaDB vector store, and a local AI engine running **Qwen 3 1.7B** (`qwen3:1.7b`) with embeddings via **nomic-embed-text**.
+
+---
+
+## Minimalist White & Beige Design System
+
+The application features a clean, professional, high-performance UI:
+* **Color Palette**: Off-white/ivory canvas (`#fbfaf8`), warm beige elevated surfaces (`#f5f0e6`), crisp white cards (`#ffffff`), subtle borders (`#e6dfd3`), stone/charcoal text (`#171513`), and warm luxury bronze/gold accents (`#c29d59`).
+* **Minimal Typography**: Built with **Arial**, high-contrast **bold** headers, clean **italic** details, and terse, high-impact wordings.
+* **Productivity First**: Fast, clean interactions with zero clutter or visual lag.
 
 ---
 
@@ -10,48 +19,102 @@ IRON FORGE is an intelligent, personalized full-stack fitness management applica
 
 ```
                     React 19 + Tailwind CSS v4 Frontend (Vite)
-                                      |
-                                      | REST API (JWT Authenticated)
-                                      v
-                        Django 6.1 + Django REST Framework
-                                      |
-        +-----------------------------+-----------------------------+
-        |                             |                             |
-        v                             v                             v
+                     [Minimal White & Beige + Arial Typography]
+                                       |
+                                       | REST API (JWT Authenticated)
+                                       v
+                         Django 5/6 + Django REST Framework
+                                       |
+         +-----------------------------+-----------------------------+
+         |                             |                             |
+         v                             v                             v
 PostgreSQL 18.7               ChromaDB Vector Store         Local Ollama Daemon
-(Relational Master Truth)     (Semantic Fitness Memory)     (Private AI Inference)
+(Relational Master Truth)     (Semantic Fitness Memory)     (Gym Trainer Persona)
 - Users & Profiles            - User Fitness Profiles       - Model: qwen3:1.7b
-- InBody Measurements         - Body Analysis Insights      - Embed: nomic-embed-text
-- Fitness Goals & Splits      - Workout Splits & Notes      - Zero Cloud API Costs
-- Meal Plans & Logs           - Isolated by user_id
+- 6-Day Workout Splits        - Live Session Context        - Embed: nomic-embed-text
+- Manual Set Logs & PRs       - Isolated by user_id         - Instant Rule Fallback
 ```
+
+---
+
+## Core Features & Capabilities
+
+### 1. Linear 8-Step Setup Wizard
+Starts immediately upon first-time sign up or login with complete data persistence:
+1. **Profile**: Personal dimensions (Age, Sex, Height, Weight, Activity factor).
+2. **Metrics**: Diagnostic body composition (SMM, PBF, Visceral fat, BMR).
+3. **Analysis**: Visual body composition assessment and metabolic baselines.
+4. **Goal**: Target direction (Recomposition, Hypertrophy/Bulk, Cutting, Strength).
+5. **6-Day Split Selection**: Choice between 3 distinct architectures:
+   * **Push / Pull / Legs (PPL)**
+   * **Two Muscles Per Day (Double Split)**
+   * **Single Muscle Per Day (Bro Split)**
+6. **Nutrition**: Diet type (Non-Veg, Eggetarian, Vegetarian, Vegan), daily calories & protein.
+7. **Preview**: Immediate preview of the 6-day generated schedule.
+8. **Complete**: 1-click launch into the Command Center.
+
+### 2. 6-Day Workout Scheduling & 3 Split Types
+Every day of the 6 scheduled days has structured exercises with Day 7 as an active recovery day:
+* **Push / Pull / Legs (PPL)**: Push A, Pull A, Legs A, Push B, Pull B, Legs B.
+* **Two Muscles Per Day**: Chest & Triceps, Back & Biceps, Shoulders & Abs, Quads & Calves, Chest & Back, Hamstrings & Arms.
+* **Single Muscle Per Day**: Dedicated single muscle focus (Chest, Back, Shoulders, Arms, Legs, Core & Conditioning).
+* **Week-to-Week Adaptation (Weeks 1 to 4)**: Workouts rotate dynamically every week to promote continuous progressive overload and avoid plateaus:
+  * *Week 1*: Hypertrophy volume (8–12 reps, 3 sets).
+  * *Week 2*: Progressive overload intensity (6–8 compound reps, 4 sets).
+  * *Week 3*: Angle variations & isolation (10–14 reps).
+  * *Week 4*: Peak pump & drop sets (12–15 reps).
+
+### 3. Missed Workout Intelligence & Auto-Merging
+If a user misses a workout, the app never lets them fall behind:
+* **Missed Workout Alert**: Automatically detects if yesterday or a previous day was uncompleted.
+* **Merge Muscles into Today**: Merges the missed muscle group directly into today's session. The athlete performs both workouts / both muscles in one combined session.
+* **Shift Schedule**: Shifts the 6-day rotation forward by 1 day so no workout is skipped.
+
+### 4. Self-Paced Workout Player & Smooth 2D Animations
+* **Zero Forced Timers**: No countdown clocks rushing the user. Athletes log at their own pace.
+* **Manual Set Logging**: Clean table per movement with **Set #**, **Weight (kg)**, **Reps Completed**, and a **[✓] Log** button. Quick `+ Add Set` and `Delete Set` controls.
+* **Realistic 2D SVG Animations**: High-FPS GPU-accelerated keyframe animations:
+  * **Bench Press / Pushups**: Smooth chest contraction and barbell trajectory.
+  * **Squats**: Deep hip hinge, knee flex, and explosive drive.
+  * **Bicep Curls**: True pivot curl with forearm supination.
+  * **Overhead Press**: Vertical trajectory lockout.
+  * **Lat Pulldowns**: Scapular retraction and elbow drive.
+  * **Tricep Pushdowns**: Pinned elbow extension and horseshoe contraction.
+  * Real-time execution cues and active muscle glowing indicators.
+
+### 5. AI Gym Trainer (Live Knowledge & Persona)
+Powered by local RAG and live database context with an elite strength coach persona:
+* Answers like a direct, commanding, motivating gym trainer.
+* Grounded in live database status:
+  * *"How is my workout going?"* &rarr; Reports active split, weekly consistency count, and recent PRs.
+  * *"Which workout should I do now?"* &rarr; Details today's scheduled session, target muscle groups, and key exercises.
+  * *"What about tomorrow's workout?"* &rarr; Previews tomorrow's scheduled focus and recovery/protein prep.
+  * *"What about if I miss one day?"* &rarr; Explains merging the missed muscles into tomorrow vs. shifting the rotation.
 
 ---
 
 ## Directory Structure
 
-All components are consolidated directly inside this project folder:
-
 ```
 iron-evolve-main/
 │
-├── frontend/                     # React + Tailwind CSS Frontend
+├── frontend/                     # React 19 + Tailwind CSS v4 Frontend (Vite)
 │   ├── src/
 │   │   ├── api/client.js         # Centralized Axios API client
 │   │   ├── context/AuthContext   # Global Auth & Onboarding State
-│   │   ├── components/           # Navbar, Sidebar, ProtectedRoute, Layout
+│   │   ├── components/           # Navbar, Sidebar, WorkoutPlayer, ExerciseMotionGraphic
 │   │   ├── pages/
-│   │   │   ├── Dashboard.jsx     # Command Center & Prioritization Engine
-│   │   │   ├── Onboarding.jsx    # 8-Step Adaptive Setup Wizard
-│   │   │   ├── Train.jsx         # Weekly Splits, Logger, Rest Timer, PRs
-│   │   │   ├── Fuel.jsx          # Macros, Meal Plans, Food & Water Loggers
-│   │   │   ├── ForgeAI.jsx       # Conversational RAG Assistant
-│   │   │   ├── Evolve.jsx        # Transformation Trends & Scan Comparator
-│   │   │   ├── ProfileSettings   # Editable Preferences & Plan Regeneration
-│   │   │   ├── Login.jsx         # Auth + One-Click Demo Fill
-│   │   │   └── Register.jsx      # New User Registration
-│   │   ├── index.css             # Tailwind CSS v4 Charcoal & Red Theme
-│   │   └── App.jsx               # React Router Routing
+│   │   │   ├── Dashboard.jsx     # Command Center & Directives
+│   │   │   ├── Onboarding.jsx    # Linear 8-Step Setup Wizard
+│   │   │   ├── Train.jsx         # 6-Day Split Engine, Missed Catchup, Week Selector
+│   │   │   ├── Fuel.jsx          # Macros, Food & Water Loggers
+│   │   │   ├── ForgeAI.jsx       # AI Gym Trainer Chatbot
+│   │   │   ├── Evolve.jsx        # Transformation Trends & Measurement Logger
+│   │   │   ├── ProfileSettings   # Preferences & Account Settings
+│   │   │   ├── Login.jsx         # Clean Auth + One-Click Demo
+│   │   │   └── Register.jsx      # New Athlete Registration
+│   │   ├── index.css             # White & Beige Design Tokens + 60 FPS Keyframes
+│   │   └── App.jsx               # Application Routing
 │   ├── package.json
 │   └── vite.config.js
 │
@@ -59,88 +122,37 @@ iron-evolve-main/
 │   ├── manage.py
 │   ├── config/                   # settings.py, urls.py, wsgi.py, asgi.py
 │   ├── apps/
-│   │   ├── accounts/             # JWT Auth, Register, Login, Current User
-│   │   ├── profiles/             # UserProfile & Onboarding Step Tracker
-│   │   ├── body_analysis/        # InBody PDF/Image Parser & Intelligence
-│   │   ├── goals/                # Recommendation Engine (Bulk/Cut/Recomp)
-│   │   ├── training/             # Workout Splits, Logging & Progressive Overload
-│   │   ├── nutrition/            # TDEE, Katch-McArdle, Meal Plans & Food DB
-│   │   ├── progress/             # Progress History & InBody Comparison
-│   │   ├── chatbot/              # ChromaDB Vector RAG + Ollama Qwen 3
-│   │   └── core/                 # Health Checks & Command Center Dashboard
+│   │   ├── accounts/             # JWT Authentication & User Profiles
+│   │   ├── profiles/             # User Profiles & Onboarding State
+│   │   ├── body_analysis/        # InBody Diagnostic Parsers & Metrics
+│   │   ├── goals/                # Hypertrophy / Recomp Recommendation Engine
+│   │   ├── training/             # 6-Day Split Generator, Missed Merging, Set Logger
+│   │   ├── nutrition/            # Macro Calculations & Food Database
+│   │   ├── progress/             # Progress Measurements
+│   │   ├── chatbot/              # Gym Trainer RAG Context & ChromaDB
+│   │   └── core/                 # Health Checks & Dashboard Endpoints
 │   ├── tests/                    # Automated Test Suite (7 tests passed)
 │   └── requirements.txt
 │
-├── storage/
-│   ├── chroma/                   # Persistent ChromaDB Vector Storage
-│   └── uploads/                  # InBody Scans & Report Uploads
+├── storage/                      # Vector DB & Uploads
+│   ├── chroma/
+│   └── uploads/
 │
-├── start.bat                     # Single-click Complete System Launcher
-├── docker-compose.yml            # PostgreSQL Docker configuration
-├── .env                          # Active Environment Configuration
-├── .env.example                  # Environment Template
+├── start.bat                     # Single-click launcher
 └── README.md                     # Comprehensive Guide
 ```
 
 ---
 
-## Core Modules & Features
-
-### 1. 8-Step Multi-Stage Onboarding
-1. **Personal Profile**: Age, sex, height, weight, activity level.
-2. **InBody Scan**: PDF/Image parsing or manual entry.
-3. **Body Intelligence Report**: SMM ratio, body fat rating, visceral risk, and segmental balance.
-4. **Fitness Goal**: Bulk, Cut, Recomposition, Maintain with system recommendation reason & override.
-5. **Training Profile**: Experience, 2-6 training days, 30-90m duration, equipment, injury contraindications.
-6. **Nutrition Profile**: Veg / Non-Veg / Eggetarian / Vegan, daily grocery budget, meal frequency.
-7. **Personalized Plan Generation**: Previews generated workout split and tailored meal plan.
-8. **Command Center Launch**: Persists all records to PostgreSQL and indexes vectors in ChromaDB.
-
-### 2. Command Center Dashboard
-- **Today's Mission**: Today's scheduled workout session, duration, exercises, and completion status.
-- **Next Best Action**: Prioritization engine (e.g. workout pending, post-workout protein window, hydration checkpoint, recovery).
-- **Daily Metrics**: Calories, Protein, Carbs, Fats, Water with percentage progress bars.
-- **Save My Day Engine**: Instant adaptations for Missed Workout, Limited Time (20m), No Gym / Travel, Low Energy / Deload, Diet Disruption.
-
-### 3. Train Module
-- Weekly schedule with tabs for each session.
-- Live active workout set logger (weight, reps, RPE).
-- Built-in countdown rest timer (90s / customizable).
-- Automated Personal Record (PR) detection.
-- Progressive Overload recommendation engine.
-- Exercise replacement matching muscle and equipment.
-
-### 4. Fuel Module
-- Real-time macro targets: Consumed vs Target vs Remaining.
-- Starter food database with affordable Indian/global staples (Eggs, Chicken, Soya, Paneer, Oats, Rice, Dal).
-- Meal plan with portion sizes, macros, cost estimates, and cooking instructions.
-- Custom food creator and food logger.
-- Hydration tracker with quick +250ml / +500ml logging.
-
-### 5. FORGE AI Chatbot with ChromaDB RAG
-- **Model**: Local Ollama `qwen3:1.7b`.
-- **Embedding Model**: Local Ollama `nomic-embed-text`.
-- **Vector DB**: ChromaDB persistent collection.
-- **User Isolation**: Strictly filtered by `where={"user_id": str(user.id)}`.
-- Grounded in authoritative user records: never hallucinates bodyweight or goals.
-
-### 6. Evolve Module
-- Longitudinal Recharts visualization tracking Weight, Muscle Mass, and Body Fat.
-- Side-by-side InBody scan comparative engine with delta analysis.
-- Progress measurement logger.
-
----
-
 ## Quick Start Guide
 
-### Pre-requisites Verified in `D:\Dependencies`:
+### Pre-requisites:
 - Python 3.14 venv (`D:\Dependencies\Python\venv`)
 - PostgreSQL 18.7 (Database `iron_forge`)
 - Ollama running with `qwen3:1.7b` and `nomic-embed-text`
 - Node.js & npm
 
 ### Starting the Application:
-
 Simply double-click `start.bat` in the project root, or execute:
 
 ```powershell
@@ -152,26 +164,26 @@ cd frontend
 npm run dev
 ```
 
-### Accessing the Web Application:
-- **Frontend App**: `http://localhost:5173`
-- **Backend API**: `http://127.0.0.1:8000/api/`
-- **System Health**: `http://127.0.0.1:8000/api/health/`
+### Access URLs:
+* **Frontend UI**: `http://localhost:5173`
+* **Backend API**: `http://127.0.0.1:8000/api/`
+* **System Health**: `http://127.0.0.1:8000/api/health/`
 
 ### Demo Credentials:
-- **Username**: `warrior`
-- **Password**: `forge123`
-*(Or click "Load Demo Account" on the Login screen).*
+* **Username**: `warrior`
+* **Password**: `forge123`
 
 ---
 
 ## Running Automated Tests
 
 ```powershell
-D:\Dependencies\Python\venv\Scripts\python.exe backend\manage.py test tests
+cd backend
+python manage.py test tests.test_backend
 ```
 
 Output:
 ```
-Ran 7 tests in 23.512s
-OK (Authentication, Isolation, InBody, Goals, Workouts, Nutrition, Dashboard)
+Ran 7 tests in 25.927s
+OK (Authentication, Isolation, InBody, Goals, 6-Day Workouts, Nutrition, Dashboard)
 ```
