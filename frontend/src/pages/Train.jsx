@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { trainingAPI } from '../api/client';
 import WorkoutPlayer from '../components/WorkoutPlayer';
+import { useRealtime } from '../hooks/useRealtime';
+import {
+  EVENT_ACTIVITY_HISTORY_UPDATED,
+  EVENT_SCHEDULE_ROTATION_SHIFTED,
+  EVENT_SCHEDULE_PLAN_REGENERATED,
+  EVENT_WORKOUT_SESSION_COMPLETED,
+  EVENT_SCHEDULE_WORKOUT_MISSED,
+} from '../realtime/eventTypes';
 import {
   Dumbbell,
   Play,
@@ -76,6 +84,62 @@ export const Train = () => {
     fetchPlanAndStatus();
     fetchHistory();
   }, []);
+
+  // Restore Active Session on Mount
+  useEffect(() => {
+    const checkActiveSession = async () => {
+      try {
+        const res = await trainingAPI.getActiveSession();
+        if (res.data?.active_session) {
+          const sess = res.data.active_session;
+          setActiveSession(sess);
+          if (sess.workout_day?.exercises) {
+            const exercisesToPlay = sess.workout_day.exercises.map((we) => ({
+              id: we.id,
+              workout_exercise_id: we.id,
+              name: we.exercise?.name,
+              target: we.exercise?.primary_muscle,
+              sets: we.sets,
+              reps: we.rep_range,
+              weight: '45.0',
+              exercise: we.exercise,
+            }));
+            setPlayerExercises(exercisesToPlay);
+          }
+        }
+      } catch (err) {
+        console.warn('No active session found on mount:', err);
+      }
+    };
+    checkActiveSession();
+  }, []);
+
+  // Real-Time Subscriptions for Dynamic Training Synchronization
+  const { subscribe } = useRealtime();
+  useEffect(() => {
+    const unsubs = [
+      subscribe(EVENT_ACTIVITY_HISTORY_UPDATED, () => {
+        fetchHistory();
+      }),
+      subscribe(EVENT_WORKOUT_SESSION_COMPLETED, () => {
+        fetchHistory();
+        fetchPlanAndStatus();
+      }),
+      subscribe(EVENT_SCHEDULE_ROTATION_SHIFTED, () => {
+        fetchPlanAndStatus();
+      }),
+      subscribe(EVENT_SCHEDULE_PLAN_REGENERATED, () => {
+        fetchPlanAndStatus();
+      }),
+      subscribe(EVENT_SCHEDULE_WORKOUT_MISSED, () => {
+        fetchPlanAndStatus();
+      }),
+    ];
+
+    return () => {
+      unsubs.forEach((unsub) => unsub && unsub());
+    };
+  }, [subscribe]);
 
   useEffect(() => {
     if (activeTab === 'history') {
@@ -196,18 +260,29 @@ export const Train = () => {
     }
   };
 
-  // Log Set to Backend
+  // Log Set to Backend with Idempotency Key & Offline Fallback
   const handleLogSetBackend = async (exercise, setData) => {
     if (!activeSession) return;
+    const payload = {
+      workout_exercise_id: exercise.workout_exercise_id || exercise.id,
+      set_number: setData.set_num,
+      weight_kg: setData.weight,
+      reps_completed: setData.reps,
+      idempotency_key: setData.idempotency_key,
+    };
     try {
-      await trainingAPI.logSet(activeSession.id, {
-        workout_exercise_id: exercise.workout_exercise_id || exercise.id,
-        set_number: setData.set_num,
-        weight_kg: setData.weight,
-        reps_completed: setData.reps,
-      });
+      await trainingAPI.logSet(activeSession.id, payload);
     } catch (err) {
-      console.error('Failed to record set:', err);
+      console.warn('Failed to record set on server, enqueuing offline action:', err);
+      if (window.__realtimeOfflineQueue) {
+        window.__realtimeOfflineQueue.enqueue({
+          type: 'training.log_set',
+          payload: {
+            sessionId: activeSession.id,
+            setData: payload,
+          },
+        });
+      }
     }
   };
 
@@ -300,6 +375,7 @@ export const Train = () => {
           </div>
 
           <WorkoutPlayer
+            activeSession={activeSession}
             exercises={playerExercises}
             dayName={activeSession.day_name}
             onFinishWorkout={handleFinishWorkout}

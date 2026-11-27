@@ -18,6 +18,7 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,
 
 # Application definition
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -29,9 +30,11 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
+    'channels',
     
     # Iron Forge internal domain apps
     'apps.core.apps.CoreConfig',
+    'apps.realtime.apps.RealtimeConfig',
     'apps.accounts.apps.AccountsConfig',
     'apps.profiles.apps.ProfilesConfig',
     'apps.body_analysis.apps.BodyAnalysisConfig',
@@ -72,6 +75,39 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
+
+# Real-Time Channels & Redis Layer Configuration
+REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
+
+def get_channel_layer_config():
+    import sys
+    if os.getenv("USE_INMEMORY_CHANNEL_LAYER", "False").lower() in ("true", "1") or "test" in sys.argv:
+        return {
+            "default": {
+                "BACKEND": "channels.layers.InMemoryChannelLayer",
+            }
+        }
+    try:
+        import redis
+        r = redis.Redis.from_url(REDIS_URL, socket_connect_timeout=0.8)
+        r.ping()
+        return {
+            "default": {
+                "BACKEND": "channels_redis.core.RedisChannelLayer",
+                "CONFIG": {
+                    "hosts": [REDIS_URL],
+                },
+            }
+        }
+    except Exception:
+        return {
+            "default": {
+                "BACKEND": "channels.layers.InMemoryChannelLayer",
+            }
+        }
+
+CHANNEL_LAYERS = get_channel_layer_config()
 
 # Database configuration
 # PostgreSQL is the primary configured database

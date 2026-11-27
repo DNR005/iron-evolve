@@ -88,8 +88,13 @@ export const trainingAPI = {
   getPlan: () => api.get('/api/training/plan/'),
   generatePlan: (data) => api.post('/api/training/generate/', data || {}),
   getDayDetail: (id) => api.get(`/api/training/workouts/${id}/`),
+  getActiveSession: () => api.get('/api/training/session/active/'),
   startSession: (workout_day_id, merge_with_day_id) => api.post('/api/training/session/start/', { workout_day_id, merge_with_day_id }),
   logSet: (sessionId, data) => api.post(`/api/training/session/${sessionId}/log-set/`, data),
+  updateSet: (sessionId, setId, data) => api.patch(`/api/training/session/${sessionId}/set/${setId}/`, data),
+  deleteSet: (sessionId, setId) => api.delete(`/api/training/session/${sessionId}/set/${setId}/delete/`),
+  pauseSession: (sessionId) => api.post(`/api/training/session/${sessionId}/pause/`),
+  resumeSession: (sessionId) => api.post(`/api/training/session/${sessionId}/resume/`),
   completeSession: (sessionId, data) => api.post(`/api/training/session/${sessionId}/complete/`, data),
   replaceExercise: (data) => api.post('/api/training/exercise/replace/', data),
   getExercises: (params) => api.get('/api/training/exercises/', { params }),
@@ -97,6 +102,12 @@ export const trainingAPI = {
   getMissedStatus: () => api.get('/api/training/missed-status/'),
   shiftSchedule: () => api.post('/api/training/shift-schedule/'),
   getHistory: () => api.get('/api/training/history/'),
+};
+
+export const realtimeAPI = {
+  getTicket: () => api.post('/api/realtime/ticket/'),
+  getSyncState: () => api.get('/api/realtime/sync/'),
+  flushOutbox: () => api.post('/api/realtime/outbox/flush/'),
 };
 
 export const nutritionAPI = {

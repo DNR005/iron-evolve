@@ -96,20 +96,31 @@ class WorkoutExercise(models.Model):
         return f"{self.order}. {self.exercise.name} ({self.sets} x {self.rep_range})"
 
 class WorkoutSession(models.Model):
+    STATUS_CHOICES = [
+        ('NOT_STARTED', 'Not Started'),
+        ('ACTIVE', 'Active'),
+        ('PAUSED', 'Paused'),
+        ('COMPLETED', 'Completed'),
+        ('ABANDONED', 'Abandoned'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='workout_sessions')
     workout_day = models.ForeignKey(WorkoutDay, on_delete=models.CASCADE, related_name='sessions')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE', db_index=True)
     started_at = models.DateTimeField(auto_now_add=True)
+    paused_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
     rating = models.IntegerField(null=True, blank=True, help_text="1 to 5 stars")
     is_completed = models.BooleanField(default=False)
     merged_from_day = models.ForeignKey(WorkoutDay, on_delete=models.SET_NULL, null=True, blank=True, related_name='merged_sessions')
+    version = models.IntegerField(default=1)
 
     class Meta:
         ordering = ['-started_at']
 
     def __str__(self):
-        return f"Session: {self.workout_day.day_name} on {self.started_at.strftime('%Y-%m-%d')}"
+        return f"Session: {self.workout_day.day_name} [{self.status}] on {self.started_at.strftime('%Y-%m-%d')}"
 
 class WorkoutSet(models.Model):
     session = models.ForeignKey(WorkoutSession, on_delete=models.CASCADE, related_name='sets')
@@ -120,6 +131,8 @@ class WorkoutSet(models.Model):
     rpe = models.FloatField(null=True, blank=True)
     is_completed = models.BooleanField(default=False)
     logged_at = models.DateTimeField(default=timezone.now)
+    idempotency_key = models.CharField(max_length=64, null=True, blank=True, db_index=True)
+    version = models.IntegerField(default=1)
 
     class Meta:
         ordering = ['set_number']

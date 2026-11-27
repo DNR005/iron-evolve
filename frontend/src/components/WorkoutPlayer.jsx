@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -8,19 +8,18 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
-  Flame,
-  Award
+  Clock,
+  Dumbbell,
+  Layers,
+  Sparkles,
 } from 'lucide-react';
 import ExerciseMotionGraphic from './ExerciseMotionGraphic';
-
-/**
- * Minimalist Workout Player (White & Beige Edition)
- * - Self-paced: NO annoying timers forcing the user.
- * - Manual Set / Rep / Weight logging with instant toggles.
- * - Smooth 2D SVG Biomechanical Animation with clear form cues.
- */
+import { useSessionTimer } from '../hooks/useSessionTimer';
+import { useWorkoutRealtime } from '../hooks/useWorkoutRealtime';
+import { trainingAPI } from '../api/client';
 
 export default function WorkoutPlayer({
+  activeSession,
   exercises = [],
   dayName = 'Session',
   onFinishWorkout,
@@ -28,6 +27,15 @@ export default function WorkoutPlayer({
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [sessionStatus, setSessionStatus] = useState(activeSession?.status || 'ACTIVE');
+  const [pausedAt, setPausedAt] = useState(activeSession?.paused_at || null);
+
+  // Live timer from authoritative backend timestamp
+  const { formatted: timerFormatted } = useSessionTimer(
+    activeSession?.started_at,
+    pausedAt,
+    sessionStatus
+  );
 
   // Set-level state per exercise index
   const [exerciseSets, setExerciseSets] = useState(() => {
@@ -41,9 +49,64 @@ export default function WorkoutPlayer({
         weight: defaultWeight,
         reps: parseInt(ex.reps) || 10,
         completed: false,
+        backend_id: null,
       }));
     });
     return initial;
+  });
+
+  // Real-time synchronization across browser tabs
+  useWorkoutRealtime({
+    sessionId: activeSession?.id,
+    onSetLogged: (newSet) => {
+      // Find matching exercise and set
+      setExerciseSets((prev) => {
+        const copy = { ...prev };
+        exercises.forEach((ex, idx) => {
+          if (
+            ex.id === newSet.workout_exercise ||
+            ex.workout_exercise_id === newSet.workout_exercise ||
+            ex.exercise?.id === newSet.workout_exercise?.exercise
+          ) {
+            const sets = [...(copy[idx] || [])];
+            const targetSetIdx = sets.findIndex(
+              (s) => s.set_num === newSet.set_number
+            );
+            if (targetSetIdx !== -1) {
+              sets[targetSetIdx] = {
+                ...sets[targetSetIdx],
+                weight: newSet.weight_kg,
+                reps: newSet.reps_completed,
+                completed: true,
+                backend_id: newSet.id,
+              };
+            }
+            copy[idx] = sets;
+          }
+        });
+        return copy;
+      });
+    },
+    onSetDeleted: (deletedSetId) => {
+      setExerciseSets((prev) => {
+        const copy = { ...prev };
+        Object.keys(copy).forEach((idx) => {
+          copy[idx] = copy[idx].filter((s) => s.backend_id !== deletedSetId);
+        });
+        return copy;
+      });
+    },
+    onSessionPaused: (data) => {
+      setSessionStatus('PAUSED');
+      setPausedAt(data.paused_at || new Date().toISOString());
+    },
+    onSessionResumed: () => {
+      setSessionStatus('ACTIVE');
+      setPausedAt(null);
+    },
+    onSessionCompleted: () => {
+      if (onFinishWorkout) onFinishWorkout();
+    },
   });
 
   const currentEx = exercises[currentIndex] || exercises[0] || {
@@ -55,6 +118,29 @@ export default function WorkoutPlayer({
 
   const currentSets = exerciseSets[currentIndex] || [];
 
+  // Cumulative volume calculation
+  const totalVolume = useMemo(() => {
+    let vol = 0;
+    Object.values(exerciseSets).forEach((sets) => {
+      sets.forEach((s) => {
+        if (s.completed) {
+          vol += (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0);
+        }
+      });
+    });
+    return Math.round(vol);
+  }, [exerciseSets]);
+
+  const totalCompletedSets = useMemo(() => {
+    let count = 0;
+    Object.values(exerciseSets).forEach((sets) => {
+      sets.forEach((s) => {
+        if (s.completed) count += 1;
+      });
+    });
+    return count;
+  }, [exerciseSets]);
+
   const updateSetField = (setIdx, field, val) => {
     setExerciseSets((prev) => {
       const copy = { ...prev };
@@ -65,19 +151,25 @@ export default function WorkoutPlayer({
     });
   };
 
-  const toggleSetComplete = (setIdx) => {
+  const toggleSetComplete = async (setIdx) => {
+    const targetSet = currentSets[setIdx];
+    const isNowCompleted = !targetSet.completed;
+
     setExerciseSets((prev) => {
       const copy = { ...prev };
       const sets = [...(copy[currentIndex] || [])];
-      const isNowCompleted = !sets[setIdx].completed;
       sets[setIdx] = { ...sets[setIdx], completed: isNowCompleted };
       copy[currentIndex] = sets;
-
-      if (isNowCompleted && onLogSetBackend) {
-        onLogSetBackend(currentEx, sets[setIdx]);
-      }
       return copy;
     });
+
+    if (isNowCompleted && onLogSetBackend) {
+      const idempotencyKey = `set_${activeSession?.id || 'live'}_${currentEx.id || currentIndex}_${setIdx}_${Date.now()}`;
+      onLogSetBackend(currentEx, {
+        ...targetSet,
+        idempotency_key: idempotencyKey,
+      });
+    }
   };
 
   const addSet = () => {
@@ -91,19 +183,46 @@ export default function WorkoutPlayer({
         weight: lastSet ? lastSet.weight : 45.0,
         reps: lastSet ? lastSet.reps : 10,
         completed: false,
+        backend_id: null,
       });
       copy[currentIndex] = sets;
       return copy;
     });
   };
 
-  const removeSet = (setIdx) => {
+  const removeSet = async (setIdx) => {
+    const targetSet = currentSets[setIdx];
+    if (targetSet?.backend_id && activeSession?.id) {
+      try {
+        await trainingAPI.deleteSet(activeSession.id, targetSet.backend_id);
+      } catch (e) {
+        console.error('Failed to delete set from backend:', e);
+      }
+    }
+
     setExerciseSets((prev) => {
       const copy = { ...prev };
       const sets = (copy[currentIndex] || []).filter((_, idx) => idx !== setIdx);
       copy[currentIndex] = sets.map((s, idx) => ({ ...s, set_num: idx + 1 }));
       return copy;
     });
+  };
+
+  const handleTogglePause = async () => {
+    if (!activeSession?.id) return;
+    try {
+      if (sessionStatus === 'ACTIVE') {
+        await trainingAPI.pauseSession(activeSession.id);
+        setSessionStatus('PAUSED');
+        setPausedAt(new Date().toISOString());
+      } else {
+        await trainingAPI.resumeSession(activeSession.id);
+        setSessionStatus('ACTIVE');
+        setPausedAt(null);
+      }
+    } catch (e) {
+      console.error('Failed to toggle session pause state:', e);
+    }
   };
 
   const handleNext = () => {
@@ -118,22 +237,72 @@ export default function WorkoutPlayer({
     }
   };
 
-  const completedSetsCount = currentSets.filter((s) => s.completed).length;
+  const completedCurrentExSets = currentSets.filter((s) => s.completed).length;
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col space-y-5 font-sans">
-      {/* 2D Realistic Animation */}
+    <div className="w-full max-w-2xl mx-auto flex flex-col space-y-4 font-sans">
+      {/* Live Session Telemetry Bar */}
+      <div className="p-3.5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className={`w-2.5 h-2.5 rounded-full ${sessionStatus === 'ACTIVE' ? 'bg-[#16a34a] animate-pulse' : 'bg-[#d97706]'}`} />
+            <div className="flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#70685e]" />
+              <span className="text-sm font-black text-[#171513] tracking-wider">
+                {timerFormatted}
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#70685e]">
+            <Dumbbell className="w-3.5 h-3.5 text-[#c29d59]" />
+            <span className="font-bold text-[#171513]">{totalVolume.toLocaleString()}</span> kg volume
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#70685e]">
+            <Layers className="w-3.5 h-3.5 text-[#c29d59]" />
+            <span className="font-bold text-[#171513]">{totalCompletedSets}</span> sets logged
+          </div>
+        </div>
+
+        {/* Pause / Resume Session Button */}
+        {activeSession?.id && (
+          <button
+            type="button"
+            onClick={handleTogglePause}
+            className={`py-1.5 px-3 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-[0.96] transition-all duration-150 ${
+              sessionStatus === 'ACTIVE'
+                ? 'bg-[#f5f0e6] border-[#e6dfd3] text-[#171513] hover:border-[#171513]'
+                : 'bg-[#171513] border-[#171513] text-[#fbfaf8]'
+            }`}
+          >
+            {sessionStatus === 'ACTIVE' ? (
+              <>
+                <Pause className="w-3.5 h-3.5 text-[#c29d59]" />
+                <span>Pause</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-3.5 h-3.5 text-[#c29d59] fill-current" />
+                <span>Resume Session</span>
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* 2D Realistic Anatomical Visualization */}
       <ExerciseMotionGraphic
         muscle={currentEx.target || currentEx.exercise?.primary_muscle || 'chest'}
         exerciseName={currentEx.name || currentEx.exercise?.name || 'Bench Press'}
-        isPlaying={isPlaying}
+        isPlaying={isPlaying && sessionStatus === 'ACTIVE'}
       />
 
       {/* Exercise Card & Set Management */}
       <div className="bg-[#ffffff] border border-[#e6dfd3] rounded-2xl p-5 shadow-xs">
         <div className="flex items-start justify-between pb-4 border-b border-[#e6dfd3]">
           <div>
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#f5f0e6] text-[#70685e]">
                 Movement {currentIndex + 1} of {exercises.length}
               </span>
@@ -156,7 +325,7 @@ export default function WorkoutPlayer({
               type="button"
               onClick={handlePrev}
               disabled={currentIndex === 0}
-              className="p-2 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] disabled:opacity-30 cursor-pointer"
+              className="p-2 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] disabled:opacity-30 cursor-pointer active:scale-[0.95] transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -164,14 +333,14 @@ export default function WorkoutPlayer({
               type="button"
               onClick={handleNext}
               disabled={currentIndex === exercises.length - 1}
-              className="p-2 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] disabled:opacity-30 cursor-pointer"
+              className="p-2 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] disabled:opacity-30 cursor-pointer active:scale-[0.95] transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Set Logging Table (Self-Paced, No Timing) */}
+        {/* Set Logging Table (Self-Paced, Manual Logging) */}
         <div className="mt-4">
           <div className="grid grid-cols-12 text-[10px] font-extrabold uppercase tracking-wider text-[#70685e] pb-2 px-2">
             <span className="col-span-2">Set</span>
@@ -186,7 +355,7 @@ export default function WorkoutPlayer({
                 key={s.id || sIdx}
                 className={`grid grid-cols-12 items-center px-3 py-2.5 rounded-xl border transition-all ${
                   s.completed
-                    ? 'bg-[#f5f0e6] border-[#171513]'
+                    ? 'bg-[#f5f0e6] border-[#171513] shadow-2xs'
                     : 'bg-[#fbfaf8] border-[#e6dfd3]'
                 }`}
               >
@@ -220,7 +389,7 @@ export default function WorkoutPlayer({
                   <button
                     type="button"
                     onClick={() => toggleSetComplete(sIdx)}
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-all cursor-pointer ${
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-all cursor-pointer active:scale-[0.94] ${
                       s.completed
                         ? 'bg-[#171513] text-[#c29d59]'
                         : 'bg-[#ffffff] border border-[#e6dfd3] text-[#a8a29e] hover:border-[#171513]'
@@ -247,26 +416,26 @@ export default function WorkoutPlayer({
             <button
               type="button"
               onClick={addSet}
-              className="px-3 py-1.5 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] hover:bg-[#f5f0e6] text-[#171513] text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-[0.96] transition-all"
             >
               <Plus className="w-3.5 h-3.5 text-[#c29d59]" />
               <span>Add Set</span>
             </button>
 
             <span className="text-xs text-[#70685e] font-bold">
-              {completedSetsCount} of {currentSets.length} sets logged
+              {completedCurrentExSets} of {currentSets.length} sets logged
             </span>
           </div>
         </div>
       </div>
 
-      {/* Finish Session Footer */}
+      {/* Navigation & Complete Session Footer */}
       <div className="flex items-center justify-between pt-2">
         <button
           type="button"
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className="py-2.5 px-4 rounded-xl text-[#70685e] hover:text-[#171513] font-bold text-xs disabled:opacity-30 cursor-pointer"
+          className="py-2.5 px-4 rounded-xl text-[#70685e] hover:text-[#171513] font-bold text-xs disabled:opacity-30 cursor-pointer active:scale-[0.98] transition-all"
         >
           Previous Movement
         </button>
@@ -275,7 +444,7 @@ export default function WorkoutPlayer({
           <button
             type="button"
             onClick={onFinishWorkout}
-            className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer shadow-xs"
+            className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all"
           >
             <CheckCircle2 className="w-4 h-4 text-[#c29d59]" />
             <span>Complete Session</span>
@@ -284,7 +453,7 @@ export default function WorkoutPlayer({
           <button
             type="button"
             onClick={handleNext}
-            className="py-2.5 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            className="py-2.5 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all"
           >
             <span>Next Movement</span>
             <ChevronRight className="w-4 h-4" />

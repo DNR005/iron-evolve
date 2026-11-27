@@ -236,64 +236,33 @@ def generate_forge_ai_response(user, user_message, conversation_history=None):
     All responses are generated directly by the Ollama model (Qwen 3 1.7B).
     Authoritative database context is passed directly to the model.
     """
-    # 1. Fetch live contextual state
-    live = get_live_workout_context(user)
-    retrieved_docs = retrieve_user_context(user, user_message, n_results=4)
-    context_str = "\n".join([f"• {doc}" for doc in retrieved_docs])
+    from .context_builder import AIContextBuilder
+    
+    # 1. Fetch fresh authoritative contextual state
+    context_data = AIContextBuilder.build_fresh_context(user, user_message)
+    system_prompt = context_data["system_prompt"]
 
-    # 2. Build authoritative Gym Trainer System Prompt for Ollama
-    system_prompt = f"""You are the Head Gym Trainer inside IRON FORGE.
-You speak like an elite, knowledgeable, direct, motivating strength & hypertrophy coach.
-Minimal words, bold statements, highly practical advice. No fluff.
-
-=== ATHLETE DATABASE TRUTH ===
-{context_str}
-Live Split: {live['plan_name']} (Week {live['week_number']})
-Today's Scheduled Workout: Day {live['today_day_number']} — {live['today_day_name']} (Focus: {live['today_focus']})
-Today's Exercises: {live['today_exercises']}
-Tomorrow's Scheduled Workout: Day {live['tomorrow_day_number']} — {live['tomorrow_day_name']} (Focus: {live['tomorrow_focus']})
-Completed Workouts This Week: {live['completed_count']}
-Recent Personal Records: {live['recent_prs']}
-Missed Workouts Status: {live['missed_workouts']}
-==============================
-
-COACHING DIRECTIVES:
-1. When asked "How is my workout going?":
-   Tell them their exact split, how many workouts they completed this week, their recent PRs, and motivate them on progressive overload.
-2. When asked "Which workout should I do now?" or "What workout should I do today?":
-   Direct them to today's exact scheduled day ({live['today_day_name']}), highlight the target muscles ({live['today_focus']}) and primary exercises, and tell them to hit the Workouts tab.
-3. When asked "What is my next workout?" or "What about tomorrow's workout?":
-   Tell them tomorrow's scheduled session (Day {live['tomorrow_day_number']}: {live['tomorrow_day_name']}) and remind them to hit their protein target and sleep tonight for recovery.
-4. When asked "What if I miss one day?" or about missed workouts:
-   Explain that they should never skip a muscle:
-   - Option A: Merge the missed muscle group directly into tomorrow's workout to hit both muscles in one combined session.
-   - Option B: Shift the 6-day cycle forward by one day so the full rotation remains intact.
-5. Keep your answer punchy, authoritative, and motivating like a true gym trainer!
-"""
-
-    # 3. Direct invocation of the Ollama model
+    # 2. Direct invocation of the Ollama model via native /api/chat
     ai_response, error = call_local_ollama_model(system_prompt, user_message, conversation_history)
 
     if not ai_response or error:
-        # Emergency graceful fallback if Ollama service is temporarily restarting
         fallback_msg = (
-            f"Coach here! You are running the {live['plan_name']} (Week {live['week_number']}). "
-            f"You have completed {live['completed_count']} sessions this week. "
-            f"Today's scheduled target is {live['today_day_name']} ({live['today_focus']}). "
+            f"Coach here! Today's scheduled focus is {context_data['today_day_name']}. "
+            f"You have completed {context_data['completed_count']} sessions this week. "
             f"Stay consistent, hit your protein goals, and crush today's working sets!"
         )
         return {
             "response": fallback_msg,
             "error": None,
-            "retrieved_context": context_str,
-            "retrieved_docs_count": len(retrieved_docs),
+            "retrieved_context": system_prompt[:300],
+            "retrieved_docs_count": 3,
             "model_used": "fallback-safe"
         }
 
     return {
         "response": ai_response,
         "error": None,
-        "retrieved_context": context_str,
-        "retrieved_docs_count": len(retrieved_docs),
+        "retrieved_context": system_prompt[:300],
+        "retrieved_docs_count": 3,
         "model_used": settings.OLLAMA_MODEL
     }

@@ -1,8 +1,9 @@
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone as dt_timezone, timedelta
 from rest_framework import status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from .models import (
     TrainingProfile, Exercise, WorkoutPlan,
     WorkoutDay, WorkoutExercise, WorkoutSession,
@@ -20,6 +21,21 @@ from .generator import (
     ensure_starter_exercises
 )
 from apps.chatbot.rag import trigger_user_context_sync
+from apps.realtime.publishers import EventPublisher
+from apps.realtime.services import PersonalRecordService, TelemetryService
+from apps.realtime.events import (
+    EVENT_WORKOUT_SESSION_STARTED,
+    EVENT_WORKOUT_SET_LOGGED,
+    EVENT_WORKOUT_SET_UPDATED,
+    EVENT_WORKOUT_SET_DELETED,
+    EVENT_WORKOUT_SESSION_PAUSED,
+    EVENT_WORKOUT_SESSION_RESUMED,
+    EVENT_WORKOUT_SESSION_COMPLETED,
+    EVENT_SCHEDULE_ROTATION_SHIFTED,
+    EVENT_SCHEDULE_PLAN_REGENERATED,
+    EVENT_ACTIVITY_SESSION_CREATED,
+    EVENT_ACTIVITY_HISTORY_UPDATED,
+)
 
 class TrainingProfileView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -71,6 +87,19 @@ class WorkoutGenerateView(APIView):
             week_number=week_number
         )
         trigger_user_context_sync(request.user)
+        
+        # Broadcast real-time schedule regeneration
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_SCHEDULE_PLAN_REGENERATED,
+            data={
+                "plan_id": plan.id,
+                "split_type": plan.split_type,
+                "week_number": getattr(plan, 'week_number', 1),
+                "name": plan.name,
+            }
+        )
+        
         serializer = WorkoutPlanSerializer(plan)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -98,11 +127,27 @@ class StartWorkoutSessionView(APIView):
             user=request.user,
             workout_day=day,
             merged_from_day=merged_day,
+            status='ACTIVE',
             is_completed=False
         )
         
         serializer = WorkoutSessionSerializer(session)
         data = serializer.data
+
+        # Broadcast live session started
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SESSION_STARTED,
+            data={
+                "session_id": session.id,
+                "workout_day_id": day.id,
+                "day_name": day.day_name,
+                "target_focus": day.target_focus,
+                "started_at": session.started_at.isoformat(),
+                "is_merged": bool(merged_day),
+                "merged_from": merged_day.day_name if merged_day else None,
+            }
+        )
 
         # If merged_day exists, include its exercises in response so the frontend player shows both!
         if merged_day:
@@ -175,7 +220,13 @@ class ShiftScheduleView(APIView):
         if not plan:
             return Response({"error": "No active plan"}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Increment week or rotation
+        # Broadcast rotation shift
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_SCHEDULE_ROTATION_SHIFTED,
+            data={"plan_id": plan.id, "message": "Schedule shifted forward by 1 day."}
+        )
+
         return Response({
             "success": True,
             "message": "Schedule shifted. Missed workout queued as today's priority session."
@@ -186,6 +237,19 @@ class LogWorkoutSetView(APIView):
 
     def post(self, request, pk):
         session = get_object_or_404(WorkoutSession, id=pk, user=request.user)
+        idempotency_key = request.data.get('idempotency_key')
+
+        # Idempotency check: prevent duplicate set creation
+        if idempotency_key:
+            existing_set = WorkoutSet.objects.filter(session=session, idempotency_key=idempotency_key).first()
+            if existing_set:
+                serializer = WorkoutSetSerializer(existing_set)
+                return Response({
+                    'set': serializer.data,
+                    'is_pr': False,
+                    'replayed': True,
+                }, status=status.HTTP_200_OK)
+
         workout_exercise_id = request.data.get('workout_exercise_id')
         
         # In case it's a merged prefix, extract the real id
@@ -206,32 +270,129 @@ class LogWorkoutSetView(APIView):
             weight_kg=weight,
             reps_completed=reps,
             rpe=float(rpe) if rpe else None,
-            is_completed=True
+            is_completed=True,
+            idempotency_key=idempotency_key,
+            logged_at=timezone.now(),
         )
 
-        is_pr = False
-        if weight > 0 and reps > 0:
-            existing_pr = PersonalRecord.objects.filter(
-                user=request.user,
-                exercise=workout_exercise.exercise
-            ).order_by('-weight_kg', '-reps').first()
+        # Evaluate personal record
+        pr_data = PersonalRecordService.evaluate_set_for_pr(request.user, workout_set)
 
-            if not existing_pr or weight > existing_pr.weight_kg or (weight == existing_pr.weight_kg and reps > existing_pr.reps):
-                is_pr = True
-                est_1rm = weight * (1 + (reps / 30.0))
-                PersonalRecord.objects.create(
-                    user=request.user,
-                    exercise=workout_exercise.exercise,
-                    weight_kg=weight,
-                    reps=reps,
-                    estimated_1rm=round(est_1rm, 1)
-                )
+        # Recalculate live session telemetry
+        telemetry = TelemetryService.recalculate_session_telemetry(session)
 
+        # Broadcast live set logged event
         serializer = WorkoutSetSerializer(workout_set)
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SET_LOGGED,
+            data={
+                "session_id": session.id,
+                "set": serializer.data,
+                "telemetry": telemetry,
+                "is_pr": bool(pr_data),
+                "pr_data": pr_data,
+            }
+        )
+
         return Response({
             'set': serializer.data,
-            'is_pr': is_pr
+            'is_pr': bool(pr_data),
+            'telemetry': telemetry,
         }, status=status.HTTP_201_CREATED)
+
+class UpdateWorkoutSetView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, session_pk, set_pk):
+        session = get_object_or_404(WorkoutSession, id=session_pk, user=request.user)
+        workout_set = get_object_or_404(WorkoutSet, id=set_pk, session=session)
+
+        if 'weight_kg' in request.data:
+            workout_set.weight_kg = float(request.data['weight_kg'])
+        if 'reps_completed' in request.data:
+            workout_set.reps_completed = int(request.data['reps_completed'])
+        if 'rpe' in request.data:
+            workout_set.rpe = float(request.data['rpe']) if request.data['rpe'] else None
+        if 'is_completed' in request.data:
+            workout_set.is_completed = bool(request.data['is_completed'])
+
+        workout_set.version += 1
+        workout_set.save()
+
+        pr_data = PersonalRecordService.evaluate_set_for_pr(request.user, workout_set)
+        telemetry = TelemetryService.recalculate_session_telemetry(session)
+        serializer = WorkoutSetSerializer(workout_set)
+
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SET_UPDATED,
+            data={
+                "session_id": session.id,
+                "set": serializer.data,
+                "telemetry": telemetry,
+                "is_pr": bool(pr_data),
+            }
+        )
+
+        return Response({'set': serializer.data, 'telemetry': telemetry}, status=status.HTTP_200_OK)
+
+class DeleteWorkoutSetView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, session_pk, set_pk):
+        session = get_object_or_404(WorkoutSession, id=session_pk, user=request.user)
+        workout_set = get_object_or_404(WorkoutSet, id=set_pk, session=session)
+        deleted_id = workout_set.id
+        workout_set.delete()
+
+        telemetry = TelemetryService.recalculate_session_telemetry(session)
+
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SET_DELETED,
+            data={
+                "session_id": session.id,
+                "deleted_set_id": deleted_id,
+                "telemetry": telemetry,
+            }
+        )
+
+        return Response({"message": "Set deleted", "deleted_set_id": deleted_id, "telemetry": telemetry}, status=status.HTTP_200_OK)
+
+class PauseWorkoutSessionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        session = get_object_or_404(WorkoutSession, id=pk, user=request.user)
+        session.status = 'PAUSED'
+        session.paused_at = timezone.now()
+        session.version += 1
+        session.save(update_fields=['status', 'paused_at', 'version'])
+
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SESSION_PAUSED,
+            data={"session_id": session.id, "status": "PAUSED", "paused_at": session.paused_at.isoformat()}
+        )
+        return Response({"status": "PAUSED", "paused_at": session.paused_at.isoformat()}, status=status.HTTP_200_OK)
+
+class ResumeWorkoutSessionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        session = get_object_or_404(WorkoutSession, id=pk, user=request.user)
+        session.status = 'ACTIVE'
+        session.paused_at = None
+        session.version += 1
+        session.save(update_fields=['status', 'paused_at', 'version'])
+
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SESSION_RESUMED,
+            data={"session_id": session.id, "status": "ACTIVE", "resumed_at": timezone.now().isoformat()}
+        )
+        return Response({"status": "ACTIVE"}, status=status.HTTP_200_OK)
 
 class CompleteWorkoutSessionView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -239,11 +400,13 @@ class CompleteWorkoutSessionView(APIView):
     def post(self, request, pk):
         session = get_object_or_404(WorkoutSession, id=pk, user=request.user)
         session.is_completed = True
-        session.completed_at = datetime.now(timezone.utc)
+        session.status = 'COMPLETED'
+        session.completed_at = timezone.now()
         session.notes = request.data.get('notes', '')
         rating = request.data.get('rating')
         if rating:
             session.rating = int(rating)
+        session.version += 1
         session.save()
 
         # If it was merged from another day, mark that day as fulfilled too!
@@ -252,14 +415,52 @@ class CompleteWorkoutSessionView(APIView):
                 user=request.user,
                 workout_day=session.merged_from_day,
                 is_completed=True,
+                status='COMPLETED',
                 completed_at=session.completed_at,
                 notes=f"Completed together with {session.workout_day.day_name}"
             )
 
         trigger_user_context_sync(request.user)
+        telemetry = TelemetryService.recalculate_session_telemetry(session)
+        serializer = WorkoutSessionSerializer(session)
+
+        # Broadcast multi-module completion events
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_WORKOUT_SESSION_COMPLETED,
+            data={
+                "session_id": session.id,
+                "session": serializer.data,
+                "telemetry": telemetry,
+            }
+        )
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_ACTIVITY_SESSION_CREATED,
+            data={"session": serializer.data}
+        )
+        EventPublisher.publish(
+            user=request.user,
+            event_type=EVENT_ACTIVITY_HISTORY_UPDATED,
+            data={"completed_session_id": session.id}
+        )
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class ActiveWorkoutSessionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        """Returns the currently active workout session if one is in progress."""
+        session = WorkoutSession.objects.filter(
+            user=request.user,
+            is_completed=False
+        ).select_related('workout_day').prefetch_related('sets__workout_exercise__exercise').first()
+        if not session:
+            return Response({"active_session": None}, status=status.HTTP_200_OK)
 
         serializer = WorkoutSessionSerializer(session)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response({"active_session": serializer.data}, status=status.HTTP_200_OK)
 
 class WorkoutHistoryView(APIView):
     permission_classes = [permissions.IsAuthenticated]

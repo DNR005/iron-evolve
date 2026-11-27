@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { healthAPI } from '../api/client';
+import { ConnectionIndicator } from './ConnectionIndicator';
 import {
   Dumbbell,
   Shield,
@@ -57,11 +58,14 @@ export const Navbar = () => {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-4">
-        {/* Status indicator */}
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f0e6] border border-[#e6dfd3] text-xs font-semibold text-[#70685e]">
+      <div className="flex items-center gap-3">
+        {/* Real-time WebSocket Status Indicator */}
+        <ConnectionIndicator />
+
+        {/* Engine status indicator */}
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f0e6] border border-[#e6dfd3] text-xs font-semibold text-[#70685e]">
           <span className={`w-2 h-2 rounded-full ${isHealthy ? 'bg-emerald-600' : 'bg-amber-600'}`} />
-          <span className="hidden sm:inline">Engine Online</span>
+          <span>Engine Online</span>
         </div>
 
         {/* User profile & logout */}

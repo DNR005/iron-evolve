@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dashboardAPI } from '../api/client';
+import { useDashboardRealtime } from '../hooks/useDashboardRealtime';
 import {
   Flame,
   Dumbbell,
@@ -11,7 +12,8 @@ import {
   Clock,
   Sparkles,
   Zap,
-  Activity
+  Activity,
+  Trophy
 } from 'lucide-react';
 
 export const Dashboard = () => {
@@ -19,6 +21,7 @@ export const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [saveDayLoading, setSaveDayLoading] = useState(false);
   const [saveDayResult, setSaveDayResult] = useState(null);
+  const [recentPR, setRecentPR] = useState(null);
   const navigate = useNavigate();
 
   const fetchDashboard = async () => {
@@ -36,6 +39,24 @@ export const Dashboard = () => {
   useEffect(() => {
     fetchDashboard();
   }, []);
+
+  // Live WebSocket Dashboard Real-Time Synchronization
+  useDashboardRealtime({
+    onMetricsUpdated: () => {
+      fetchDashboard();
+    },
+    onPRAchieved: (prData) => {
+      setRecentPR(prData);
+      fetchDashboard();
+      setTimeout(() => setRecentPR(null), 8000);
+    },
+    onSessionCompleted: () => {
+      fetchDashboard();
+    },
+    onScheduleChanged: () => {
+      fetchDashboard();
+    },
+  });
 
   const handleSaveMyDay = async (scenario) => {
     setSaveDayLoading(true);
@@ -95,6 +116,36 @@ export const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Real-Time Personal Record Achievement Ticker */}
+      {recentPR && (
+        <div className="p-4 rounded-2xl bg-[#f5f0e6] border border-[#c29d59] shadow-xs flex items-center justify-between transition-all duration-300">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#171513] flex items-center justify-center text-[#c29d59]">
+              <Trophy className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#c29d59]">
+                  Live Personal Record
+                </span>
+                <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-[#ffffff] border border-[#e6dfd3] text-[#171513]">
+                  {recentPR.pr_type === 'ESTIMATED_1RM' ? 'Est. 1RM' : 'Max Weight'}
+                </span>
+              </div>
+              <h4 className="text-sm font-extrabold text-[#171513] mt-0.5">
+                {recentPR.exercise_name || 'Exercise'}: {recentPR.value} kg
+              </h4>
+            </div>
+          </div>
+          <div className="text-right">
+            <span className="text-xs font-black text-[#171513]">
+              +{recentPR.increase_kg || 0} kg
+            </span>
+            <span className="text-[10px] text-[#70685e] block italic">Verified PR</span>
+          </div>
+        </div>
+      )}
 
       {/* Hero Cards: Today's Mission & Action */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

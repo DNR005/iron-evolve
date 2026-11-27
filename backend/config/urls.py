@@ -18,6 +18,7 @@ urlpatterns = [
     path('api/evolve/', include('apps.progress.evolve_urls')),
     path('api/dashboard/', include('apps.core.dashboard_urls')),
     path('api/forge/', include('apps.chatbot.urls')),
+    path('api/realtime/', include('apps.realtime.urls')),
     path('api/health/', include('apps.core.health_urls')),
 ]
 
