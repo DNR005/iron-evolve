@@ -133,6 +133,7 @@ class StartWorkoutSessionView(APIView):
         
         serializer = WorkoutSessionSerializer(session)
         data = serializer.data
+        data["session_id"] = session.id
 
         # Broadcast live session started
         EventPublisher.publish(

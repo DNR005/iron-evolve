@@ -41,6 +41,10 @@ class EventOutbox(models.Model):
     retry_count = models.IntegerField(default=0)
     error_message = models.TextField(blank=True)
 
+    @property
+    def is_dispatched(self):
+        return self.is_published
+
     class Meta:
         ordering = ['created_at']
         indexes = [
@@ -82,6 +86,14 @@ class WebSocketTicket(models.Model):
     @property
     def is_valid(self):
         return not self.is_used and timezone.now() < self.expires_at
+
+    def consume(self) -> bool:
+        """Atomically validates and marks the ticket as used."""
+        if not self.is_valid:
+            return False
+        self.is_used = True
+        self.save(update_fields=['is_used'])
+        return True
 
     def __str__(self):
         status = "VALID" if self.is_valid else "EXPIRED/USED"

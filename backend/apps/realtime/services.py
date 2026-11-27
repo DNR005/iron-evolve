@@ -23,6 +23,12 @@ class PersonalRecordService:
         exercise = workout_set.workout_exercise.exercise
         weight = float(workout_set.weight_kg)
         reps = int(workout_set.reps_completed)
+        return cls.check_and_record_pr(user, exercise, weight, reps, workout_set.session)
+
+    @classmethod
+    def check_and_record_pr(cls, user, exercise, weight_kg: float, reps: int, session=None) -> dict:
+        weight = float(weight_kg)
+        reps = int(reps)
 
         if weight <= 0 or reps <= 0:
             return None
@@ -58,6 +64,8 @@ class PersonalRecordService:
                 "estimated_1rm": estimated_1rm,
                 "date_achieved": pr.date_achieved.strftime("%Y-%m-%d"),
                 "previous_best": f"{top_weight_pr.weight_kg}kg x {top_weight_pr.reps}" if top_weight_pr else "First Record",
+                "pr_type": "ESTIMATED_1RM",
+                "value": estimated_1rm,
             }
 
             EventPublisher.publish(
@@ -93,6 +101,7 @@ class TelemetryService:
             "target_focus": session.workout_day.target_focus,
             "total_volume_kg": total_volume,
             "total_sets": total_sets,
+            "sets_completed": total_sets,
             "total_reps": total_reps,
             "duration_minutes": duration_minutes,
             "status": getattr(session, 'status', 'ACTIVE'),
@@ -113,6 +122,10 @@ class OutboxDispatcherService:
     """
     Scans and republishes pending outbox events if channels layer was unavailable.
     """
+
+    @classmethod
+    def dispatch_pending(cls, batch_size=50) -> int:
+        return cls.flush_pending(limit=batch_size)
 
     @classmethod
     def flush_pending(cls, limit=50) -> int:

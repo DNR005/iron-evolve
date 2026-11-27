@@ -15,6 +15,15 @@ class EventPublisher:
     """
 
     @classmethod
+    def publish_with_outbox(cls, user, event_type: str, payload: dict, version: int = 1):
+        cls.publish(user=user, event_type=event_type, data=payload, version=version)
+        return EventOutbox.objects.filter(user=user, event_type=event_type).order_by('-created_at').first()
+
+    @classmethod
+    def publish_to_user(cls, user, event_type: str, data: dict, version: int = 1):
+        return cls.publish(user=user, event_type=event_type, data=data, version=version)
+
+    @classmethod
     def publish(cls, user, event_type: str, data: dict, version: int = 1) -> dict:
         """
         Publishes a real-time event to the user's isolated WebSocket group.

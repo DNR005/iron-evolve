@@ -1,4 +1,5 @@
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
+from django.utils import timezone
 from apps.training.models import WorkoutPlan, WorkoutSession, WorkoutSet, PersonalRecord
 from apps.profiles.models import UserProfile
 from apps.nutrition.models import NutritionProfile
@@ -17,11 +18,13 @@ class AIContextBuilder:
 
         # 1. Athlete Biometric Profile
         profile = UserProfile.objects.filter(user=user).first()
+        goal_obj = user.fitness_goals.filter(is_active=True).first() if hasattr(user, 'fitness_goals') else None
+        goal_str = goal_obj.goal_type if goal_obj else 'Recomposition'
         profile_str = "Unknown"
         if profile:
             profile_str = (
                 f"Age: {profile.age}, Height: {profile.height}cm, Weight: {profile.weight}kg, "
-                f"Sex: {profile.sex}, Activity: {profile.activity_level}, Goal: {profile.primary_goal or 'Recomposition'}"
+                f"Sex: {profile.sex}, Activity: {profile.activity_level}, Goal: {goal_str}"
             )
 
         # 2. Nutrition Profile
