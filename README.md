@@ -70,19 +70,20 @@ If a user misses a workout, the app never lets them fall behind:
 * **Merge Muscles into Today**: Merges the missed muscle group directly into today's session. The athlete performs both workouts / both muscles in one combined session.
 * **Shift Schedule**: Shifts the 6-day rotation forward by 1 day so no workout is skipped.
 
-### 4. Self-Paced Workout Player & Smooth 2D Animations
+### 4. Self-Paced Workout Player & Realistic Anatomical Musculature
 * **Zero Forced Timers**: No countdown clocks rushing the user. Athletes log at their own pace.
 * **Manual Set Logging**: Clean table per movement with **Set #**, **Weight (kg)**, **Reps Completed**, and a **[✓] Log** button. Quick `+ Add Set` and `Delete Set` controls.
-* **Realistic 2D SVG Animations**: High-FPS GPU-accelerated keyframe animations:
-  * **Bench Press / Pushups**: Smooth chest contraction and barbell trajectory.
-  * **Squats**: Deep hip hinge, knee flex, and explosive drive.
-  * **Bicep Curls**: True pivot curl with forearm supination.
-  * **Overhead Press**: Vertical trajectory lockout.
-  * **Lat Pulldowns**: Scapular retraction and elbow drive.
-  * **Tricep Pushdowns**: Pinned elbow extension and horseshoe contraction.
-  * Real-time execution cues and active muscle glowing indicators.
+* **Realistic 2D SVG Anatomical Engine**: High-FPS GPU-accelerated graphics featuring:
+  * **Complete Anatomical Musculature**: Pectorals (clavicular & sternal heads), anterior/lateral/posterior deltoids, latissimus dorsi, trapezius, biceps brachii, triceps brachii (lateral, long & medial heads), quadriceps with teardrop vastus medialis, glutes, hamstrings, and segmented rectus abdominis.
+  * **Dynamic Glowing Contractions**: High-intensity warm amber-to-crimson illumination highlighting working target muscles in real time during movement eccentric/concentric phases.
+  * **Active Synergist & Biomechanical Cues**: Displays primary movers, supporting stabilizers, and concise form execution cues.
 
-### 5. AI Gym Trainer (Live Knowledge & Persona)
+### 5. Real-Time Date & Time Telemetry & Session History Log
+* **Real-Time Timestamps**: Captures exact start and completion dates and times (`date_formatted`, `time_formatted`).
+* **Session Telemetry**: Records duration in minutes, cumulative volume lifted in kilograms, total sets performed, and exact timestamps per set.
+* **History & Activity Log Tab**: Integrated into the Training page allowing users to inspect past workouts, observe tonnage progression, and view set-by-set telemetry.
+
+### 6. AI Gym Trainer (Live Knowledge & Persona)
 Powered by local RAG and live database context with an elite strength coach persona:
 * Answers like a direct, commanding, motivating gym trainer.
 * Grounded in live database status:
