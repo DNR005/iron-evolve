@@ -135,23 +135,24 @@ export const Onboarding = () => {
 
   // Step 2 Submission (Metrics)
   const handleSaveMetrics = async () => {
+    if (loading) return;
     setLoading(true);
     try {
       await inbodyAPI.saveManual({
-        weight: inbodyParsed.weight,
-        height: inbodyParsed.height,
-        bmi: inbodyParsed.bmi,
-        skeletal_muscle_mass: inbodyParsed.skeletal_muscle_mass,
-        body_fat_mass: inbodyParsed.body_fat_mass,
-        percent_body_fat: inbodyParsed.percent_body_fat,
-        visceral_fat_level: inbodyParsed.visceral_fat_level,
-        basal_metabolic_rate: inbodyParsed.basal_metabolic_rate,
+        weight: parseFloat(inbodyParsed.weight) || 75.0,
+        height: parseFloat(inbodyParsed.height) || 175.0,
+        bmi: parseFloat(inbodyParsed.bmi) || 24.5,
+        skeletal_muscle_mass: parseFloat(inbodyParsed.skeletal_muscle_mass) || 34.0,
+        body_fat_mass: parseFloat(inbodyParsed.body_fat_mass) || 15.0,
+        percent_body_fat: parseFloat(inbodyParsed.percent_body_fat) || 20.0,
+        visceral_fat_level: parseInt(inbodyParsed.visceral_fat_level) || 6,
+        basal_metabolic_rate: parseInt(inbodyParsed.basal_metabolic_rate) || 1720,
       });
-      goToStep(3);
     } catch (err) {
-      goToStep(3);
+      console.warn('InBody save notice:', err);
     } finally {
       setLoading(false);
+      goToStep(3);
     }
   };
 
@@ -403,8 +404,8 @@ export const Onboarding = () => {
                   type="number"
                   step="0.1"
                   value={inbodyParsed.skeletal_muscle_mass}
-                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, skeletal_muscle_mass: parseFloat(e.target.value) || 30 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium"
+                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, skeletal_muscle_mass: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium focus:outline-none focus:border-[#171513]"
                 />
               </div>
               <div>
@@ -413,8 +414,8 @@ export const Onboarding = () => {
                   type="number"
                   step="0.1"
                   value={inbodyParsed.percent_body_fat}
-                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, percent_body_fat: parseFloat(e.target.value) || 18 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium"
+                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, percent_body_fat: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium focus:outline-none focus:border-[#171513]"
                 />
               </div>
               <div>
@@ -422,8 +423,8 @@ export const Onboarding = () => {
                 <input
                   type="number"
                   value={inbodyParsed.visceral_fat_level}
-                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, visceral_fat_level: parseInt(e.target.value) || 5 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium"
+                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, visceral_fat_level: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium focus:outline-none focus:border-[#171513]"
                 />
               </div>
               <div>
@@ -431,8 +432,8 @@ export const Onboarding = () => {
                 <input
                   type="number"
                   value={inbodyParsed.basal_metabolic_rate}
-                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, basal_metabolic_rate: parseInt(e.target.value) || 1700 })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium"
+                  onChange={(e) => setInbodyParsed({ ...inbodyParsed, basal_metabolic_rate: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-sm font-medium focus:outline-none focus:border-[#171513]"
                 />
               </div>
             </div>
@@ -448,11 +449,21 @@ export const Onboarding = () => {
               </button>
               <button
                 type="button"
+                disabled={loading}
                 onClick={handleSaveMetrics}
-                className="py-2.5 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-sm flex items-center gap-2 cursor-pointer"
+                className="py-2.5 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] active:scale-[0.98] text-[#fbfaf8] font-bold text-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
               >
-                <span>Save Metrics</span>
-                <ArrowRight className="w-4 h-4" />
+                {loading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-[#fbfaf8] border-t-transparent rounded-full animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Save Metrics</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </div>
           </div>

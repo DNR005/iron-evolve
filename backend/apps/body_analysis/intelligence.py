@@ -3,14 +3,45 @@ def generate_body_intelligence_report(measurement, sex='male'):
     Generate an evidence-based Body Intelligence Report based on confirmed InBody data.
     Distinguishes measured values from objective physiological analysis.
     """
-    weight = measurement.get('weight', 70)
-    height = measurement.get('height', 175)
-    smm = measurement.get('skeletal_muscle_mass', 30)
-    bfm = measurement.get('body_fat_mass', 15)
-    pbf = measurement.get('percent_body_fat', 20)
-    bmi = measurement.get('bmi', 22.8)
-    vfl = measurement.get('visceral_fat_level', 5)
-    bmr = measurement.get('basal_metabolic_rate', 1600)
+    try:
+        weight = float(measurement.get('weight') or 70)
+    except (ValueError, TypeError):
+        weight = 70.0
+
+    try:
+        height = float(measurement.get('height') or 175)
+    except (ValueError, TypeError):
+        height = 175.0
+
+    try:
+        smm = float(measurement.get('skeletal_muscle_mass') or 30)
+    except (ValueError, TypeError):
+        smm = 30.0
+
+    try:
+        bfm = float(measurement.get('body_fat_mass') or 15)
+    except (ValueError, TypeError):
+        bfm = 15.0
+
+    try:
+        pbf = float(measurement.get('percent_body_fat') or 20)
+    except (ValueError, TypeError):
+        pbf = 20.0
+
+    try:
+        bmi = float(measurement.get('bmi') or 22.8)
+    except (ValueError, TypeError):
+        bmi = 22.8
+
+    try:
+        vfl = float(measurement.get('visceral_fat_level') or 5)
+    except (ValueError, TypeError):
+        vfl = 5.0
+
+    try:
+        bmr = float(measurement.get('basal_metabolic_rate') or 1600)
+    except (ValueError, TypeError):
+        bmr = 1600.0
     
     # 1. Muscle mass ratio
     smm_ratio = (smm / weight) * 100 if weight > 0 else 40
