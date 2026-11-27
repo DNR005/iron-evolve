@@ -91,12 +91,14 @@ export const ForgeAI = () => {
       }
       setMessages((prev) => [...prev, res.data.message]);
     } catch (err) {
+      console.error('Chat error:', err);
+      const errorDetail = err.response?.data?.error;
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           sender: 'forge_ai',
-          content: 'Session status verified. Keep consistency high and hit your daily macros!',
+          content: errorDetail || 'Trainer connection failed. Verify local Ollama server is running.',
         }
       ]);
     } finally {
@@ -130,7 +132,7 @@ export const ForgeAI = () => {
               }
             ]);
           }}
-          className="py-1.5 px-3 rounded-xl bg-[#f5f0e6] hover:bg-[#e6dfd3] text-[#171513] text-xs font-bold border border-[#e6dfd3] cursor-pointer"
+          className="py-1.5 px-3 rounded-xl bg-[#f5f0e6] hover:bg-[#e6dfd3] text-[#171513] text-xs font-bold border border-[#e6dfd3] cursor-pointer active:scale-[0.96] transition-all duration-150"
         >
           New Consultation
         </button>
@@ -143,7 +145,7 @@ export const ForgeAI = () => {
             key={idx}
             type="button"
             onClick={() => handleSendMessage(prompt)}
-            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#ffffff] border border-[#e6dfd3] hover:border-[#171513] text-[11px] font-bold text-[#70685e] hover:text-[#171513] transition-colors cursor-pointer shadow-2xs"
+            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#ffffff] border border-[#e6dfd3] hover:border-[#171513] text-[11px] font-bold text-[#70685e] hover:text-[#171513] active:scale-[0.96] transition-all duration-150 cursor-pointer shadow-2xs"
           >
             {prompt}
           </button>
@@ -209,7 +211,7 @@ export const ForgeAI = () => {
         <button
           type="submit"
           disabled={!inputText.trim() || loading}
-          className="py-3 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-40 transition-colors shadow-xs"
+          className="py-3 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.96] transition-all duration-150 disabled:opacity-40 shadow-xs"
         >
           <span>Ask</span>
           <Send className="w-3.5 h-3.5 text-[#c29d59]" />

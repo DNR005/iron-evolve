@@ -31,6 +31,7 @@ export const Train = () => {
   const [currentWeek, setCurrentWeek] = useState(1);
   const [currentSplit, setCurrentSplit] = useState('ppl');
   const [notification, setNotification] = useState('');
+  const [updatingPlan, setUpdatingPlan] = useState(false);
   
   // History state
   const [historyList, setHistoryList] = useState([]);
@@ -82,41 +83,41 @@ export const Train = () => {
     }
   }, [activeTab]);
 
-  // Switch or Regenerate Split
+  // Switch or Regenerate Split - Instant UI update + background sync
   const handleSwitchSplit = async (newSplit) => {
+    setCurrentSplit(newSplit);
+    setUpdatingPlan(true);
     try {
-      setLoading(true);
-      setCurrentSplit(newSplit);
       const res = await trainingAPI.generatePlan({
         split_type: newSplit,
         week_number: currentWeek,
       });
       setPlan(res.data);
       setNotification(`Switched split to ${newSplit.toUpperCase()}.`);
-      setTimeout(() => setNotification(''), 3000);
+      setTimeout(() => setNotification(''), 2500);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setUpdatingPlan(false);
     }
   };
 
-  // Switch Week variation (1..4)
+  // Switch Week variation (1..4) - Instant UI update + background sync
   const handleSwitchWeek = async (weekNum) => {
+    setCurrentWeek(weekNum);
+    setUpdatingPlan(true);
     try {
-      setLoading(true);
-      setCurrentWeek(weekNum);
       const res = await trainingAPI.generatePlan({
         split_type: currentSplit,
         week_number: weekNum,
       });
       setPlan(res.data);
       setNotification(`Week ${weekNum} programming loaded.`);
-      setTimeout(() => setNotification(''), 3000);
+      setTimeout(() => setNotification(''), 2500);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setUpdatingPlan(false);
     }
   };
 
@@ -262,9 +263,9 @@ export const Train = () => {
                 key={wk}
                 type="button"
                 onClick={() => handleSwitchWeek(wk)}
-                className={`w-7 h-7 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
+                className={`w-7 h-7 rounded-lg text-xs font-extrabold cursor-pointer active:scale-[0.95] transition-all duration-150 ${
                   currentWeek === wk
-                    ? 'bg-[#171513] text-[#fbfaf8]'
+                    ? 'bg-[#171513] text-[#fbfaf8] shadow-2xs'
                     : 'text-[#70685e] hover:text-[#171513]'
                 }`}
               >
@@ -313,7 +314,7 @@ export const Train = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('schedule')}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition-all flex items-center gap-2 ${
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-all duration-150 flex items-center gap-2 ${
                   activeTab === 'schedule'
                     ? 'bg-[#171513] text-[#fbfaf8] shadow-xs'
                     : 'bg-[#ffffff] text-[#70685e] border border-[#e6dfd3] hover:text-[#171513]'
@@ -325,7 +326,7 @@ export const Train = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition-all flex items-center gap-2 ${
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-all duration-150 flex items-center gap-2 ${
                   activeTab === 'history'
                     ? 'bg-[#171513] text-[#fbfaf8] shadow-xs'
                     : 'bg-[#ffffff] text-[#70685e] border border-[#e6dfd3] hover:text-[#171513]'
@@ -346,7 +347,7 @@ export const Train = () => {
                 type="button"
                 onClick={fetchHistory}
                 disabled={loadingHistory}
-                className="p-2 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-[#70685e] hover:text-[#171513] cursor-pointer text-xs flex items-center gap-1.5 font-bold"
+                className="p-2 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-[#70685e] hover:text-[#171513] cursor-pointer active:scale-[0.95] transition-all duration-150 text-xs flex items-center gap-1.5 font-bold"
                 title="Refresh History"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
@@ -377,14 +378,14 @@ export const Train = () => {
                       <button
                         type="button"
                         onClick={() => handleMergeMissed(selectedDay, missedStatus.missed_day)}
-                        className="py-1.5 px-3 rounded-xl bg-[#171513] text-[#fbfaf8] hover:bg-[#2b2724] text-xs font-bold cursor-pointer"
+                        className="py-1.5 px-3 rounded-xl bg-[#171513] text-[#fbfaf8] hover:bg-[#2b2724] active:scale-[0.96] transition-all duration-150 text-xs font-bold cursor-pointer"
                       >
                         Merge Muscles Today
                       </button>
                       <button
                         type="button"
                         onClick={handleShiftSchedule}
-                        className="py-1.5 px-3 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-[#171513] text-xs font-bold hover:bg-[#f5f0e6] cursor-pointer"
+                        className="py-1.5 px-3 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-[#171513] text-xs font-bold hover:bg-[#f5f0e6] active:scale-[0.96] transition-all duration-150 cursor-pointer"
                       >
                         Shift 1 Day
                       </button>
@@ -395,8 +396,9 @@ export const Train = () => {
 
               {/* 3 Split Selection Toggle Bar */}
               <div className="p-2 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
-                <div className="text-[10px] font-extrabold uppercase text-[#70685e] px-2 pt-1 pb-2">
-                  Select 6-Day Split Architecture
+                <div className="text-[10px] font-extrabold uppercase text-[#70685e] px-2 pt-1 pb-2 flex items-center justify-between">
+                  <span>Select 6-Day Split Architecture</span>
+                  {updatingPlan && <span className="text-[#c29d59] font-bold lowercase animate-pulse">updating plan...</span>}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
@@ -408,7 +410,7 @@ export const Train = () => {
                       key={split.id}
                       type="button"
                       onClick={() => handleSwitchSplit(split.id)}
-                      className={`p-3 rounded-xl text-left border cursor-pointer transition-all ${
+                      className={`p-3 rounded-xl text-left border cursor-pointer active:scale-[0.98] transition-all duration-150 ${
                         currentSplit === split.id
                           ? 'bg-[#f5f0e6] border-[#171513] shadow-xs'
                           : 'bg-[#fbfaf8] border-[#e6dfd3] hover:border-[#171513]'
@@ -434,7 +436,7 @@ export const Train = () => {
                       key={day.id}
                       type="button"
                       onClick={() => setSelectedDayIndex(idx)}
-                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                      className={`p-3 rounded-xl border text-left cursor-pointer active:scale-[0.97] transition-all duration-150 ${
                         isSelected
                           ? 'bg-[#171513] text-[#fbfaf8] border-[#171513] shadow-xs'
                           : 'bg-[#ffffff] text-[#171513] border-[#e6dfd3] hover:bg-[#f5f0e6]'
@@ -485,7 +487,7 @@ export const Train = () => {
                       <button
                         type="button"
                         onClick={() => handleStartWorkout(selectedDay)}
-                        className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-all"
+                        className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all duration-150"
                       >
                         <Play className="w-4 h-4 fill-current text-[#c29d59]" />
                         <span>Start Workout</span>

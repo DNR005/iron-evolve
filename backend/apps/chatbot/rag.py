@@ -193,28 +193,40 @@ def clean_ollama_thinking_tags(text):
     cleaned = re.sub(r'</?think>', '', cleaned)
     return cleaned.strip()
 
-def call_local_ollama_model(system_prompt, user_prompt):
+def call_local_ollama_model(system_prompt, user_prompt, conversation_history=None):
     """
-    Directly invokes the local Ollama LLM (Qwen 3 1.7B) via HTTP API.
+    Directly invokes the local Ollama LLM (Qwen 3 1.7B) via the native /api/chat endpoint.
+    Keeps the authentic response as written from the AI itself.
     """
-    url = f"{settings.OLLAMA_HOST}/api/generate"
-    combined_prompt = f"{system_prompt}\n\nUser: {user_prompt}\n\nCoach:"
+    url = f"{settings.OLLAMA_HOST}/api/chat"
+    messages = [
+        {"role": "system", "content": system_prompt}
+    ]
+
+    if conversation_history:
+        for msg in conversation_history[-4:]:
+            role = "assistant" if getattr(msg, 'sender', '') == 'forge_ai' else "user"
+            messages.append({"role": role, "content": getattr(msg, 'content', '')})
+
+    messages.append({"role": "user", "content": user_prompt})
+
     payload = {
         "model": settings.OLLAMA_MODEL,
-        "prompt": combined_prompt,
+        "messages": messages,
         "stream": False,
         "options": {
-            "temperature": 0.4,
+            "temperature": 0.6,
             "top_p": 0.9,
-            "num_predict": 450
         }
     }
     try:
         resp = requests.post(url, json=payload, timeout=45)
         if resp.status_code == 200:
-            raw = resp.json().get("response", "")
-            cleaned = clean_ollama_thinking_tags(raw)
-            return cleaned, None
+            content = resp.json().get("message", {}).get("content", "")
+            cleaned = clean_ollama_thinking_tags(content)
+            # Ensure we keep the exact response as written from the AI itself
+            final_text = cleaned if cleaned else content
+            return final_text, None
         return None, f"Ollama HTTP {resp.status_code}"
     except Exception as e:
         return None, str(e)
@@ -260,7 +272,7 @@ COACHING DIRECTIVES:
 """
 
     # 3. Direct invocation of the Ollama model
-    ai_response, error = call_local_ollama_model(system_prompt, user_message)
+    ai_response, error = call_local_ollama_model(system_prompt, user_message, conversation_history)
 
     if not ai_response or error:
         # Emergency graceful fallback if Ollama service is temporarily restarting
