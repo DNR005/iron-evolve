@@ -12,8 +12,9 @@ import {
   Dumbbell,
   Layers,
   Sparkles,
+  Zap,
 } from 'lucide-react';
-import ExerciseMotionGraphic from './ExerciseMotionGraphic';
+import WorkoutAvatar from './WorkoutAvatar';
 import { useSessionTimer } from '../hooks/useSessionTimer';
 import { useWorkoutRealtime } from '../hooks/useWorkoutRealtime';
 import { trainingAPI } from '../api/client';
@@ -29,6 +30,7 @@ export default function WorkoutPlayer({
   const [isPlaying, setIsPlaying] = useState(true);
   const [sessionStatus, setSessionStatus] = useState(activeSession?.status || 'ACTIVE');
   const [pausedAt, setPausedAt] = useState(activeSession?.paused_at || null);
+  const [autoAdvanceMsg, setAutoAdvanceMsg] = useState('');
 
   // Live timer from authoritative backend timestamp
   const { formatted: timerFormatted } = useSessionTimer(
@@ -155,13 +157,13 @@ export default function WorkoutPlayer({
     const targetSet = currentSets[setIdx];
     const isNowCompleted = !targetSet.completed;
 
-    setExerciseSets((prev) => {
-      const copy = { ...prev };
-      const sets = [...(copy[currentIndex] || [])];
-      sets[setIdx] = { ...sets[setIdx], completed: isNowCompleted };
-      copy[currentIndex] = sets;
-      return copy;
-    });
+    const nextSets = [...currentSets];
+    nextSets[setIdx] = { ...nextSets[setIdx], completed: isNowCompleted };
+
+    setExerciseSets((prev) => ({
+      ...prev,
+      [currentIndex]: nextSets,
+    }));
 
     if (isNowCompleted && onLogSetBackend) {
       const idempotencyKey = `set_${activeSession?.id || 'live'}_${currentEx.id || currentIndex}_${setIdx}_${Date.now()}`;
@@ -169,6 +171,23 @@ export default function WorkoutPlayer({
         ...targetSet,
         idempotency_key: idempotencyKey,
       });
+    }
+
+    // Auto-advance logic: When user completes all sets for the movement
+    const allSetsDone = nextSets.length > 0 && nextSets.every((s) => s.completed);
+    if (isNowCompleted && allSetsDone) {
+      if (currentIndex < exercises.length - 1) {
+        const nextExName = exercises[currentIndex + 1]?.name || exercises[currentIndex + 1]?.exercise?.name || 'next exercise';
+        setAutoAdvanceMsg(`All sets completed! Advancing to ${nextExName}...`);
+        setTimeout(() => {
+          setCurrentIndex((prev) => Math.min(prev + 1, exercises.length - 1));
+          setAutoAdvanceMsg('');
+        }, 900);
+      } else {
+        setAutoAdvanceMsg('All exercises & sets complete! You can now finish the workout.');
+      }
+    } else {
+      setAutoAdvanceMsg('');
     }
   };
 
@@ -255,12 +274,12 @@ export default function WorkoutPlayer({
           </div>
 
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#70685e]">
-            <Dumbbell className="w-3.5 h-3.5 text-[#c29d59]" />
+            <Dumbbell className="w-3.5 h-3.5 text-[#801426]" />
             <span className="font-bold text-[#171513]">{totalVolume.toLocaleString()}</span> kg volume
           </div>
 
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#70685e]">
-            <Layers className="w-3.5 h-3.5 text-[#c29d59]" />
+            <Layers className="w-3.5 h-3.5 text-[#801426]" />
             <span className="font-bold text-[#171513]">{totalCompletedSets}</span> sets logged
           </div>
         </div>
@@ -291,11 +310,31 @@ export default function WorkoutPlayer({
         )}
       </div>
 
-      {/* 2D Realistic Anatomical Visualization */}
-      <ExerciseMotionGraphic
+      {/* Auto-Advance Notification Banner */}
+      {autoAdvanceMsg && (
+        <div className="p-3 rounded-xl bg-[#fcf2f4] border border-[#f3cbd2] text-[#801426] text-xs font-bold flex items-center justify-between animate-fade-in shadow-2xs">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-[#801426] animate-bounce" />
+            <span>{autoAdvanceMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (currentIndex < exercises.length - 1) setCurrentIndex(prev => prev + 1);
+            }}
+            className="underline cursor-pointer hover:text-[#5a0e1c]"
+          >
+            Advance Now &rarr;
+          </button>
+        </div>
+      )}
+
+      {/* High-Fidelity Cybernetic Cyborg Avatar with Biomechanical Engine */}
+      <WorkoutAvatar
         muscle={currentEx.target || currentEx.exercise?.primary_muscle || 'chest'}
         exerciseName={currentEx.name || currentEx.exercise?.name || 'Bench Press'}
         isPlaying={isPlaying && sessionStatus === 'ACTIVE'}
+        completedReps={completedCurrentExSets}
       />
 
       {/* Exercise Card & Set Management */}
@@ -391,8 +430,8 @@ export default function WorkoutPlayer({
                     onClick={() => toggleSetComplete(sIdx)}
                     className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold transition-all cursor-pointer active:scale-[0.94] ${
                       s.completed
-                        ? 'bg-[#171513] text-[#c29d59]'
-                        : 'bg-[#ffffff] border border-[#e6dfd3] text-[#a8a29e] hover:border-[#171513]'
+                        ? 'bg-[#801426] text-[#ffffff] shadow-2xs'
+                        : 'bg-[#ffffff] border border-[#e6dfd3] text-[#a8a29e] hover:border-[#801426]'
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -444,7 +483,11 @@ export default function WorkoutPlayer({
           <button
             type="button"
             onClick={onFinishWorkout}
-            className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all"
+            className={`py-3 px-6 rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all ${
+              completedCurrentExSets === currentSets.length && currentSets.length > 0
+                ? 'bg-[#16a34a] hover:bg-[#15803d] text-white ring-2 ring-[#86efac]'
+                : 'bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8]'
+            }`}
           >
             <CheckCircle2 className="w-4 h-4 text-[#c29d59]" />
             <span>Complete Session</span>
@@ -453,9 +496,13 @@ export default function WorkoutPlayer({
           <button
             type="button"
             onClick={handleNext}
-            className="py-2.5 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all"
+            className={`py-2.5 px-5 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-all ${
+              completedCurrentExSets === currentSets.length && currentSets.length > 0
+                ? 'bg-[#171513] hover:bg-[#2b2724] text-[#c29d59] ring-2 ring-[#c29d59]'
+                : 'bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8]'
+            }`}
           >
-            <span>Next Movement</span>
+            <span>{completedCurrentExSets === currentSets.length && currentSets.length > 0 ? 'Next Movement →' : 'Next Movement'}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         )}

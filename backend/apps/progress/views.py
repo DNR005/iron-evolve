@@ -7,7 +7,7 @@ from .models import ProgressMeasurement
 from .serializers import ProgressMeasurementSerializer
 from apps.body_analysis.models import BodyCompositionMeasurement
 from apps.body_analysis.serializers import BodyCompositionMeasurementSerializer
-from apps.training.models import WorkoutSession
+from apps.training.models import WorkoutSession, PersonalRecord
 from apps.chatbot.rag import trigger_user_context_sync
 
 class ProgressMeasurementListView(APIView):
@@ -82,15 +82,83 @@ class EvolveOverviewView(APIView):
             fat_delta = round(latest_scan.body_fat_mass - first_scan.body_fat_mass, 1)
             pbf_delta = round(latest_scan.percent_body_fat - first_scan.percent_body_fat, 1)
 
-        # 5. Workout consistency
-        thirty_days_ago = date.today() - timedelta(days=30)
-        completed_sessions = WorkoutSession.objects.filter(
+        # 5. Workout Performance History & Reps Aggregates
+        all_completed_sessions = WorkoutSession.objects.filter(
             user=user,
-            is_completed=True,
-            started_at__date__gte=thirty_days_ago
-        ).count()
+            is_completed=True
+        ).select_related('workout_day', 'merged_from_day').prefetch_related('sets__workout_exercise__exercise').order_by('-completed_at', '-started_at')
+
+        workout_logs = []
+        total_volume = 0.0
+        total_reps = 0
+        total_sets = 0
+
+        for sess in all_completed_sessions:
+            sets_qs = list(sess.sets.all())
+            sess_vol = round(sum(s.weight_kg * s.reps_completed for s in sets_qs), 1)
+            sess_reps = sum(s.reps_completed for s in sets_qs)
+            total_volume += sess_vol
+            total_reps += sess_reps
+            total_sets += len(sets_qs)
+
+            # Group sets by exercise
+            exercise_map = {}
+            for s in sets_qs:
+                ex_name = s.workout_exercise.exercise.name if (s.workout_exercise and s.workout_exercise.exercise) else "Exercise"
+                muscle = s.workout_exercise.exercise.primary_muscle if (s.workout_exercise and s.workout_exercise.exercise) else "Target"
+                if ex_name not in exercise_map:
+                    exercise_map[ex_name] = {
+                        "name": ex_name,
+                        "muscle": muscle,
+                        "sets": []
+                    }
+                exercise_map[ex_name]["sets"].append({
+                    "set_number": s.set_number,
+                    "weight_kg": s.weight_kg,
+                    "reps_completed": s.reps_completed,
+                    "rpe": s.rpe,
+                    "is_completed": s.is_completed,
+                    "logged_at": s.logged_at.isoformat() if s.logged_at else None,
+                })
+
+            start_dt = sess.started_at
+            end_dt = sess.completed_at or sess.started_at
+            duration_min = max(1, int((end_dt - start_dt).total_seconds() // 60)) if (end_dt and start_dt) else 45
+
+            workout_logs.append({
+                "session_id": sess.id,
+                "workout_day_id": sess.workout_day.id if sess.workout_day else None,
+                "day_name": sess.workout_day.day_name if sess.workout_day else "Training Session",
+                "target_focus": sess.workout_day.target_focus if sess.workout_day else "Hypertrophy",
+                "started_at": sess.started_at.isoformat() if sess.started_at else None,
+                "completed_at": sess.completed_at.isoformat() if sess.completed_at else None,
+                "duration_minutes": duration_min,
+                "total_volume_kg": sess_vol,
+                "total_sets": len(sets_qs),
+                "total_reps": sess_reps,
+                "is_compounded": bool(sess.merged_from_day),
+                "merged_from": sess.merged_from_day.day_name if sess.merged_from_day else None,
+                "exercises": list(exercise_map.values())
+            })
+
+        # Recent PRs
+        prs = PersonalRecord.objects.filter(user=user).select_related('exercise').order_by('-date_achieved')[:8]
+        pr_list = [
+            {
+                "id": pr.id,
+                "exercise_name": pr.exercise.name,
+                "weight_kg": pr.weight_kg,
+                "reps": pr.reps,
+                "estimated_1rm": pr.estimated_1rm,
+                "date_achieved": str(pr.date_achieved),
+            } for pr in prs
+        ]
+
+        # 6. Workout consistency
+        thirty_days_ago = date.today() - timedelta(days=30)
+        completed_sessions_30d = len([s for s in all_completed_sessions if s.started_at and s.started_at.date() >= thirty_days_ago])
         expected_sessions = 16  # approx 4x/week
-        consistency_pct = min(100, round((completed_sessions / expected_sessions) * 100))
+        consistency_pct = min(100, round((completed_sessions_30d / expected_sessions) * 100))
 
         return Response({
             'current_weight': current_weight,
@@ -104,9 +172,15 @@ class EvolveOverviewView(APIView):
             'smm_delta': muscle_delta,
             'fat_mass_delta': fat_delta,
             'total_scans': scan_count,
-            'workouts_last_30_days': completed_sessions,
+            'workouts_last_30_days': completed_sessions_30d,
             'consistency_percentage': consistency_pct,
-            'active_goal': active_goal.goal_type if active_goal else 'recomposition'
+            'active_goal': active_goal.goal_type if active_goal else 'recomposition',
+            'completed_workouts': workout_logs,
+            'total_workouts_completed': len(workout_logs),
+            'total_volume_lifted': round(total_volume, 1),
+            'total_reps_completed': total_reps,
+            'total_sets_completed': total_sets,
+            'recent_prs': pr_list,
         })
 
 class EvolveHistoryView(APIView):

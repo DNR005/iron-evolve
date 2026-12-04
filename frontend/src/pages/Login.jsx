@@ -40,13 +40,13 @@ export const Login = () => {
         {/* Header */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="w-12 h-12 rounded-xl bg-[#171513] flex items-center justify-center text-[#fbfaf8] shadow-xs mb-3">
-            <Dumbbell className="w-6 h-6 text-[#c29d59]" />
+            <Dumbbell className="w-6 h-6 text-[#801426]" />
           </div>
           <h1 className="text-xl font-extrabold tracking-tight text-[#171513]">
-            IRON <span className="text-[#c29d59] italic">FORGE</span>
+            IRON <span className="text-[#801426] font-black">FORGE</span>
           </h1>
           <p className="text-xs text-[#70685e] mt-1 font-medium italic">
-            Elite Training & Adaptive Architecture
+            Athletic Intelligence & Adaptation
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-sm shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-sm shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <span className="animate-spin w-4 h-4 border-2 border-[#fbfaf8] border-t-transparent rounded-full" />

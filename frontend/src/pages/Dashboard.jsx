@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dashboardAPI } from '../api/client';
 import { useDashboardRealtime } from '../hooks/useDashboardRealtime';
+import { useLiveClock } from '../hooks/useLiveClock';
 import {
   Flame,
   Dumbbell,
@@ -13,7 +14,8 @@ import {
   Sparkles,
   Zap,
   Activity,
-  Trophy
+  Trophy,
+  Lock
 } from 'lucide-react';
 
 export const Dashboard = () => {
@@ -23,6 +25,7 @@ export const Dashboard = () => {
   const [saveDayResult, setSaveDayResult] = useState(null);
   const [recentPR, setRecentPR] = useState(null);
   const navigate = useNavigate();
+  const liveClock = useLiveClock();
 
   const fetchDashboard = async () => {
     try {
@@ -92,13 +95,19 @@ export const Dashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#c29d59]" />
+            <span className="w-2 h-2 rounded-full bg-[#c29d59] animate-pulse" />
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#70685e]">
-              Command Center
+              Live Command Center
             </span>
+            <span className="text-[10px] font-bold text-[#801426]">• {liveClock.formattedDate}</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#171513] tracking-tight">{data?.greeting}</h1>
-          <p className="text-xs text-[#70685e] italic mt-0.5">{data?.today_date}</p>
+          <h1 className="text-2xl font-extrabold text-[#171513] tracking-tight">
+            {liveClock.greeting}, {data?.athlete_name || 'Athlete'}
+          </h1>
+          <p className="text-xs text-[#70685e] italic mt-0.5 flex items-center gap-1.5 font-medium">
+            <Clock className="w-3.5 h-3.5 text-[#801426]" />
+            <span>It is {liveClock.dayName} at {liveClock.formattedTime}</span>
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -154,15 +163,15 @@ export const Dashboard = () => {
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-extrabold tracking-widest text-[#70685e] uppercase flex items-center gap-1.5">
-                <Dumbbell className="w-3.5 h-3.5 text-[#c29d59]" /> Today's Mission
+                <Dumbbell className="w-3.5 h-3.5 text-[#801426]" /> Today's Mission
               </span>
               {mission?.is_completed ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] text-emerald-800 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> Completed
                 </span>
               ) : (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f5f0e6] border border-[#e6dfd3] text-[#70685e] flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-[#c29d59]" /> Ready
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fcf2f4] border border-[#f3cbd2] text-[#801426] flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-[#801426]" /> Ready
                 </span>
               )}
             </div>
@@ -173,18 +182,35 @@ export const Dashboard = () => {
                   <h3 className="text-xl font-extrabold text-[#171513]">{mission.day_name}</h3>
                   <span className="text-xs font-bold text-[#70685e]">~{mission.duration_minutes} Mins</span>
                 </div>
-                <p className="text-xs text-[#70685e] italic mb-4">Focus: {mission.target_focus}</p>
+                <p className="text-xs text-[#70685e] italic mb-3">Focus: {mission.target_focus}</p>
+
+                {mission.is_compounded && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-black uppercase tracking-wider mb-4">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Compounded Catch-Up: +{mission.catchup_exercises?.length || 2} Rollover Movements Active</span>
+                  </div>
+                )}
 
                 {/* Exercises Snapshot */}
                 <div className="grid grid-cols-2 gap-2 mb-6">
-                  {mission.exercises?.slice(0, 4).map((ex, idx) => (
-                    <div key={idx} className="p-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-xs">
-                      <div className="font-extrabold text-[#171513] truncate">{ex.name}</div>
-                      <div className="text-[10px] text-[#70685e] mt-0.5 italic">
-                        {ex.sets} sets × {ex.reps}
+                  {(() => {
+                    const uniqueExercises = [];
+                    const seenNames = new Set();
+                    for (const ex of (mission.exercises || [])) {
+                      if (!seenNames.has(ex.name)) {
+                        seenNames.add(ex.name);
+                        uniqueExercises.push(ex);
+                      }
+                    }
+                    return uniqueExercises.slice(0, 4).map((ex, idx) => (
+                      <div key={idx} className="p-2.5 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-xs">
+                        <div className="font-extrabold text-[#171513] truncate">{ex.name}</div>
+                        <div className="text-[10px] text-[#70685e] mt-0.5 italic">
+                          {ex.sets} sets × {ex.reps}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ));
+                  })()}
                 </div>
               </>
             ) : (
@@ -195,13 +221,23 @@ export const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              to="/train"
-              className="flex-1 py-3 px-4 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
-            >
-              <span>{mission?.is_completed ? 'View Workouts' : 'Start Workout'}</span>
-              <ArrowRight className="w-4 h-4 text-[#c29d59]" />
-            </Link>
+            {mission?.is_completed ? (
+              <Link
+                to="/evolve"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#f5f0e6] hover:bg-[#e6dfd3] border border-[#e6dfd3] text-[#171513] font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Today's Workout Complete • View Progress</span>
+              </Link>
+            ) : (
+              <Link
+                to="/train"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              >
+                <span>{mission?.is_compounded ? 'Start Catch-Up Workout' : 'Start Workout'}</span>
+                <ArrowRight className="w-4 h-4 text-[#ffffff]" />
+              </Link>
+            )}
             <Link
               to="/forge-ai"
               className="py-3 px-4 rounded-xl bg-[#f5f0e6] hover:bg-[#e6dfd3] border border-[#e6dfd3] text-[#171513] text-xs font-bold flex items-center gap-1.5 transition-colors"
@@ -217,9 +253,9 @@ export const Dashboard = () => {
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-extrabold tracking-widest text-[#70685e] uppercase flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#c29d59]" /> Priority Directive
+                <Sparkles className="w-3.5 h-3.5 text-[#801426]" /> Priority Directive
               </span>
-              <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#ffffff] border border-[#e6dfd3] text-[#171513]">
+              <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#fcf2f4] border border-[#f3cbd2] text-[#801426]">
                 {nextAction?.priority || 'NORMAL'}
               </span>
             </div>
@@ -229,10 +265,10 @@ export const Dashboard = () => {
 
           <Link
             to={nextAction?.action_route || '/train'}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#ffffff] border border-[#e6dfd3] hover:border-[#171513] text-[#171513] font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#ffffff] border border-[#e6dfd3] hover:border-[#801426] text-[#171513] font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer"
           >
-            <span>{nextAction?.action_label || 'Execute Directive'}</span>
-            <ArrowRight className="w-4 h-4 text-[#c29d59]" />
+            <span>{nextAction?.action_label === 'Start Workout' ? 'View Schedule' : (nextAction?.action_label || 'Execute Directive')}</span>
+            <ArrowRight className="w-4 h-4 text-[#801426]" />
           </Link>
         </div>
       </div>
@@ -263,14 +299,14 @@ export const Dashboard = () => {
         <div className="p-5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase text-[#70685e]">Protein Intake</span>
-            <UtensilsCrossed className="w-4 h-4 text-[#c29d59]" />
+            <UtensilsCrossed className="w-4 h-4 text-[#801426]" />
           </div>
           <div>
             <div className="text-2xl font-extrabold text-[#171513]">
               {m.protein?.consumed || 0} <span className="text-xs font-medium text-[#70685e]">/ {m.protein?.target || 160}g</span>
             </div>
             <div className="w-full bg-[#f5f0e6] h-1.5 rounded-full mt-2.5 overflow-hidden">
-              <div className="bg-[#c29d59] h-full rounded-full transition-all" style={{ width: `${pPct}%` }} />
+              <div className="bg-[#801426] h-full rounded-full transition-all" style={{ width: `${pPct}%` }} />
             </div>
           </div>
           <div className="text-[11px] text-[#70685e] mt-2 flex justify-between font-bold">

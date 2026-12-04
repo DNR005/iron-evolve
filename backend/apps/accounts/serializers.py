@@ -1,6 +1,23 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from .models import UserActivityLog
+
+class UserActivityLogSerializer(serializers.ModelSerializer):
+    formatted_date = serializers.SerializerMethodField()
+    formatted_time = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserActivityLog
+        fields = ('id', 'action', 'ip_address', 'details', 'timestamp', 'formatted_date', 'formatted_time')
+
+    def get_formatted_date(self, obj):
+        from django.utils import timezone
+        return timezone.localtime(obj.timestamp).strftime('%A, %B %d, %Y')
+
+    def get_formatted_time(self, obj):
+        from django.utils import timezone
+        return timezone.localtime(obj.timestamp).strftime('%I:%M %p')
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:

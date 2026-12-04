@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { trainingAPI } from '../api/client';
 import WorkoutPlayer from '../components/WorkoutPlayer';
 import { useRealtime } from '../hooks/useRealtime';
+import { useLiveClock } from '../hooks/useLiveClock';
 import {
   EVENT_ACTIVITY_HISTORY_UPDATED,
   EVENT_SCHEDULE_ROTATION_SHIFTED,
@@ -25,10 +26,12 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
-  Activity
+  Activity,
+  Lock
 } from 'lucide-react';
 
 export const Train = () => {
+  const liveClock = useLiveClock();
   const [activeTab, setActiveTab] = useState('schedule'); // 'schedule' | 'history'
   const [plan, setPlan] = useState(null);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
@@ -185,8 +188,14 @@ export const Train = () => {
     }
   };
 
-  // Start Standard Session
+  // Start Standard Session with Auto Missed-Workout Merging
   const handleStartWorkout = async (day) => {
+    // If a missed day exists earlier in the week, automatically merge it into today!
+    if (missedStatus?.has_missed_workout && missedStatus.missed_day) {
+      await handleMergeMissed(day, missedStatus.missed_day);
+      return;
+    }
+
     try {
       const res = await trainingAPI.startSession(day.id);
       setActiveSession(res.data);
@@ -200,10 +209,32 @@ export const Train = () => {
         reps: we.rep_range,
         weight: '45.0',
         exercise: we.exercise,
+        is_merged: false,
       }));
-      setPlayerExercises(exercisesToPlay);
+
+      // If backend auto-merged exercises from missed day
+      if (res.data?.merged_exercises && res.data.merged_exercises.length > 0) {
+        const mergedList = res.data.merged_exercises.map((me) => ({
+          id: me.id,
+          workout_exercise_id: me.workout_exercise_id,
+          name: me.exercise?.name,
+          target: me.exercise?.primary_muscle,
+          sets: me.sets,
+          reps: me.rep_range,
+          weight: '45.0',
+          exercise: me.exercise,
+          is_merged: true,
+          merged_from: me.merged_from,
+        }));
+        setPlayerExercises([...exercisesToPlay, ...mergedList]);
+      } else {
+        setPlayerExercises(exercisesToPlay);
+      }
     } catch (err) {
       console.error('Failed to start session:', err);
+      const msg = err.response?.data?.error || 'Failed to start session.';
+      setNotification(msg);
+      setTimeout(() => setNotification(''), 4000);
     }
   };
 
@@ -319,11 +350,19 @@ export const Train = () => {
       {/* Top Bar: Title & Notifications */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-[#171513]">
-            {activeSession ? 'Active Session' : 'Training Schedule'}
-          </h1>
-          <p className="text-xs text-[#70685e] italic">
-            6-day structured split with week-to-week progressive adaptation.
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-xl font-extrabold text-[#171513]">
+              {activeSession ? 'Active Session' : 'Training Schedule'}
+            </h1>
+            {plan?.name && (
+              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-[#f5f0e6] border border-[#e6dfd3] text-[#70685e]">
+                {plan.name}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[#70685e] italic mt-0.5 flex items-center gap-1.5 font-medium">
+            <Clock className="w-3.5 h-3.5 text-[#801426]" />
+            <span>Live Schedule • Today is {liveClock.dayName}, {liveClock.formattedTime}</span>
           </p>
         </div>
 
@@ -340,7 +379,7 @@ export const Train = () => {
                 onClick={() => handleSwitchWeek(wk)}
                 className={`w-7 h-7 rounded-lg text-xs font-extrabold cursor-pointer active:scale-[0.95] transition-all duration-150 ${
                   currentWeek === wk
-                    ? 'bg-[#171513] text-[#fbfaf8] shadow-2xs'
+                    ? 'bg-[#801426] text-[#ffffff] shadow-2xs'
                     : 'text-[#70685e] hover:text-[#171513]'
                 }`}
               >
@@ -392,7 +431,7 @@ export const Train = () => {
                 onClick={() => setActiveTab('schedule')}
                 className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-all duration-150 flex items-center gap-2 ${
                   activeTab === 'schedule'
-                    ? 'bg-[#171513] text-[#fbfaf8] shadow-xs'
+                    ? 'bg-[#801426] text-[#ffffff] shadow-xs'
                     : 'bg-[#ffffff] text-[#70685e] border border-[#e6dfd3] hover:text-[#171513]'
                 }`}
               >
@@ -404,7 +443,7 @@ export const Train = () => {
                 onClick={() => setActiveTab('history')}
                 className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-all duration-150 flex items-center gap-2 ${
                   activeTab === 'history'
-                    ? 'bg-[#171513] text-[#fbfaf8] shadow-xs'
+                    ? 'bg-[#801426] text-[#ffffff] shadow-xs'
                     : 'bg-[#ffffff] text-[#70685e] border border-[#e6dfd3] hover:text-[#171513]'
                 }`}
               >
@@ -470,43 +509,13 @@ export const Train = () => {
                 </div>
               )}
 
-              {/* 3 Split Selection Toggle Bar */}
-              <div className="p-2 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
-                <div className="text-[10px] font-extrabold uppercase text-[#70685e] px-2 pt-1 pb-2 flex items-center justify-between">
-                  <span>Select 6-Day Split Architecture</span>
-                  {updatingPlan && <span className="text-[#c29d59] font-bold lowercase animate-pulse">updating plan...</span>}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {[
-                    { id: 'ppl', title: 'Push / Pull / Legs', desc: 'Chest/Back/Legs x2' },
-                    { id: 'double_muscle', title: 'Two Muscles / Day', desc: 'Chest & Tri, Back & Bi' },
-                    { id: 'single_muscle', title: 'Single Muscle / Day', desc: 'Chest, Back, Shoulders...' },
-                  ].map((split) => (
-                    <button
-                      key={split.id}
-                      type="button"
-                      onClick={() => handleSwitchSplit(split.id)}
-                      className={`p-3 rounded-xl text-left border cursor-pointer active:scale-[0.98] transition-all duration-150 ${
-                        currentSplit === split.id
-                          ? 'bg-[#f5f0e6] border-[#171513] shadow-xs'
-                          : 'bg-[#fbfaf8] border-[#e6dfd3] hover:border-[#171513]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-xs text-[#171513]">{split.title}</span>
-                        {currentSplit === split.id && <Check className="w-3.5 h-3.5 text-[#c29d59]" />}
-                      </div>
-                      <span className="text-[11px] text-[#70685e] block mt-0.5 italic">{split.desc}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* 6-Day Horizontal Schedule Selector */}
               <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
                 {days.map((day, idx) => {
                   const isSelected = idx === selectedDayIndex;
                   const isRest = day.is_rest || day.day_name.includes('Rest');
+                  const isLocked = day.is_locked;
+                  const isDone = day.is_completed_today;
                   return (
                     <button
                       key={day.id}
@@ -514,20 +523,32 @@ export const Train = () => {
                       onClick={() => setSelectedDayIndex(idx)}
                       className={`p-3 rounded-xl border text-left cursor-pointer active:scale-[0.97] transition-all duration-150 ${
                         isSelected
-                          ? 'bg-[#171513] text-[#fbfaf8] border-[#171513] shadow-xs'
+                          ? 'bg-[#801426] text-[#ffffff] border-[#801426] shadow-xs'
+                          : isDone
+                          ? 'bg-[#f0fdf4] text-[#171513] border-[#bbf7d0]'
+                          : isLocked
+                          ? 'bg-[#fbfaf8] text-[#70685e] border-[#e6dfd3] opacity-80'
                           : 'bg-[#ffffff] text-[#171513] border-[#e6dfd3] hover:bg-[#f5f0e6]'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className={`text-[10px] font-extrabold uppercase ${
-                          isSelected ? 'text-[#c29d59]' : 'text-[#70685e]'
+                          isSelected ? 'text-[#ffffff]' : 'text-[#70685e]'
                         }`}>
                           Day {day.day_number}
                         </span>
-                        {isRest && (
+                        {isDone ? (
+                          <span className="text-[9px] font-extrabold text-emerald-700 flex items-center gap-0.5">
+                            <Check className="w-3 h-3" /> Done
+                          </span>
+                        ) : isLocked ? (
+                          <Lock className={`w-3 h-3 ${isSelected ? 'text-[#c29d59]' : 'text-[#a8a29e]'}`} />
+                        ) : isRest ? (
                           <span className="text-[9px] font-bold uppercase opacity-60">
                             Rest
                           </span>
+                        ) : (
+                          <span className="w-2 h-2 rounded-full bg-[#c29d59]" />
                         )}
                       </div>
                       <span className="font-extrabold text-xs block truncate leading-tight">
@@ -547,9 +568,19 @@ export const Train = () => {
                         <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#f5f0e6] text-[#70685e]">
                           Day {selectedDay.day_number} Program
                         </span>
-                        <span className="text-[10px] font-bold text-[#c29d59] uppercase">
-                          Week {currentWeek} Adaptation
-                        </span>
+                        {selectedDay.is_completed_today ? (
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            Completed Today
+                          </span>
+                        ) : selectedDay.is_locked ? (
+                          <span className="text-[10px] font-bold text-[#70685e] uppercase bg-[#f5f0e6] px-2 py-0.5 rounded border border-[#e6dfd3] flex items-center gap-1">
+                            <Lock className="w-3 h-3 text-[#c29d59]" /> Locked
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-[#c29d59] uppercase">
+                            Week {currentWeek} Adaptation
+                          </span>
+                        )}
                       </div>
                       <h2 className="text-xl font-extrabold text-[#171513]">
                         {selectedDay.day_name}
@@ -559,16 +590,26 @@ export const Train = () => {
                       </p>
                     </div>
 
-                    {!selectedDay.day_name.includes('Rest') && (
+                    {selectedDay.is_completed_today ? (
+                      <div className="py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>Completed Today • Great work!</span>
+                      </div>
+                    ) : selectedDay.is_locked ? (
+                      <div className="py-2.5 px-4 rounded-xl bg-[#f5f0e6] border border-[#e6dfd3] text-[#70685e] font-bold text-xs flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-[#c29d59]" />
+                        <span>Locked • Unlocks on Day {selectedDay.day_number} at 12:00 AM</span>
+                      </div>
+                    ) : !selectedDay.day_name.includes('Rest') ? (
                       <button
                         type="button"
                         onClick={() => handleStartWorkout(selectedDay)}
-                        className="py-3 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all duration-150"
+                        className="py-3 px-6 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-xs transition-all duration-150"
                       >
-                        <Play className="w-4 h-4 fill-current text-[#c29d59]" />
-                        <span>Start Workout</span>
+                        <Play className="w-4 h-4 fill-current text-[#ffffff]" />
+                        <span>{missedStatus?.has_missed_workout ? 'Start Catch-Up Workout' : 'Start Workout'}</span>
                       </button>
-                    )}
+                    ) : null}
                   </div>
 
                   {/* Exercise List */}

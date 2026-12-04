@@ -21,6 +21,7 @@ from .generator import (
     ensure_starter_exercises
 )
 from apps.chatbot.rag import trigger_user_context_sync
+from apps.accounts.models import log_user_activity
 from apps.realtime.publishers import EventPublisher
 from apps.realtime.services import PersonalRecordService, TelemetryService
 from apps.realtime.events import (
@@ -67,7 +68,31 @@ class WorkoutPlanView(APIView):
             split_choice = tp.split_type if (tp and hasattr(tp, 'split_type')) else 'ppl'
             plan = generate_personalized_workout_plan(request.user, split_type=split_choice, week_number=1)
         serializer = WorkoutPlanSerializer(plan)
-        return Response(serializer.data)
+        data = serializer.data
+
+        # Calculate current local weekday and day locking
+        local_now = timezone.localtime()
+        current_weekday = local_now.weekday() + 1 # 1 to 7
+
+        completed_today_day_ids = set(WorkoutSession.objects.filter(
+            user=request.user,
+            is_completed=True,
+            started_at__date=local_now.date()
+        ).values_list('workout_day_id', flat=True))
+
+        for day in data.get('days', []):
+            day_num = day.get('day_number', 1)
+            day_id = day.get('id')
+            is_comp_today = day_id in completed_today_day_ids
+            day['is_today'] = (day_num == current_weekday)
+            day['is_completed_today'] = is_comp_today
+            # Strictly locked if it is a future day (> current_weekday)
+            # OR if today's workout has already been completed today
+            day['is_locked'] = (day_num > current_weekday) or (is_comp_today and day_num != current_weekday)
+
+        data['current_weekday'] = current_weekday
+        data['has_completed_today'] = len(completed_today_day_ids) > 0
+        return Response(data)
 
 class WorkoutGenerateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -87,6 +112,16 @@ class WorkoutGenerateView(APIView):
             week_number=week_number
         )
         trigger_user_context_sync(request.user)
+        log_user_activity(
+            request.user,
+            'WORKOUT_COMPLETE',
+            request=request,
+            details={
+                'session_id': session.id,
+                'day_name': session.workout_day.day_name if session.workout_day else 'Workout',
+                'completed_at': session.completed_at.isoformat(),
+            }
+        )
         
         # Broadcast real-time schedule regeneration
         EventPublisher.publish(
@@ -119,9 +154,48 @@ class StartWorkoutSessionView(APIView):
         merge_day_id = request.data.get('merge_with_day_id')
         
         day = get_object_or_404(WorkoutDay, id=day_id, plan__user=request.user)
+
+        local_now = timezone.localtime()
+        current_weekday = local_now.weekday() + 1
+
+        # 1. Enforcement: Lock future workout days
+        if day.day_number > current_weekday:
+            return Response(
+                {"error": f"Day {day.day_number} is locked. Future workouts unlock on their scheduled day at 12:00 AM."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # 2. Enforcement: Check if today's workout has already been completed
+        session_today = WorkoutSession.objects.filter(
+            user=request.user,
+            workout_day=day,
+            started_at__date=local_now.date(),
+            is_completed=True
+        ).first()
+        if session_today:
+            return Response(
+                {"error": "Today's scheduled workout has already been completed. All other workouts are locked until tomorrow."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # 3. Intelligent Missed-Workout Rollover Algorithm
+        # If no explicit merge_with_day_id was provided, check if any prior non-rest day was missed earlier this week
         merged_day = None
         if merge_day_id:
             merged_day = WorkoutDay.objects.filter(id=merge_day_id, plan__user=request.user).first()
+        else:
+            # Auto-detect missed day (e.g. Tuesday missed, now Wednesday)
+            recent_completed_day_ids = list(WorkoutSession.objects.filter(
+                user=request.user,
+                is_completed=True,
+                started_at__gte=local_now - timedelta(days=7)
+            ).values_list('workout_day_id', flat=True))
+
+            for d in day.plan.days.all():
+                if d.day_number < current_weekday and not getattr(d, 'is_rest', False) and "Rest" not in d.day_name:
+                    if d.id not in recent_completed_day_ids:
+                        merged_day = d
+                        break
         
         session = WorkoutSession.objects.create(
             user=request.user,
@@ -150,8 +224,23 @@ class StartWorkoutSessionView(APIView):
             }
         )
 
+        log_user_activity(
+            request.user,
+            'WORKOUT_START',
+            request=request,
+            details={
+                'session_id': session.id,
+                'day_name': day.day_name,
+                'target_focus': day.target_focus,
+                'is_merged': bool(merged_day),
+                'merged_from': merged_day.day_name if merged_day else None,
+            }
+        )
+
         # If merged_day exists, include its exercises in response so the frontend player shows both!
         if merged_day:
+            data["is_merged"] = True
+            data["merged_from"] = merged_day.day_name
             merged_exercises = [
                 {
                     "id": f"merged_{we.id}",
@@ -171,6 +260,9 @@ class StartWorkoutSessionView(APIView):
                 for we in merged_day.exercises.all()
             ]
             data["merged_exercises"] = merged_exercises
+        else:
+            data["is_merged"] = False
+            data["merged_exercises"] = []
 
         return Response(data, status=status.HTTP_201_CREATED)
 
@@ -284,6 +376,20 @@ class LogWorkoutSetView(APIView):
 
         # Broadcast live set logged event
         serializer = WorkoutSetSerializer(workout_set)
+        log_user_activity(
+            request.user,
+            'PERFORMANCE_LOG',
+            request=request,
+            details={
+                'session_id': session.id,
+                'exercise': workout_exercise.exercise.name,
+                'set_number': workout_set.set_number,
+                'weight_kg': workout_set.weight_kg,
+                'reps': workout_set.reps_completed,
+                'volume_kg': workout_set.volume,
+                'is_pr': bool(pr_data),
+            }
+        )
         EventPublisher.publish(
             user=request.user,
             event_type=EVENT_WORKOUT_SET_LOGGED,
@@ -324,6 +430,20 @@ class UpdateWorkoutSetView(APIView):
         pr_data = PersonalRecordService.evaluate_set_for_pr(request.user, workout_set)
         telemetry = TelemetryService.recalculate_session_telemetry(session)
         serializer = WorkoutSetSerializer(workout_set)
+        log_user_activity(
+            request.user,
+            'PERFORMANCE_LOG',
+            request=request,
+            details={
+                'session_id': session.id,
+                'exercise': workout_exercise.exercise.name,
+                'set_number': workout_set.set_number,
+                'weight_kg': workout_set.weight_kg,
+                'reps': workout_set.reps_completed,
+                'volume_kg': workout_set.volume,
+                'is_pr': bool(pr_data),
+            }
+        )
 
         EventPublisher.publish(
             user=request.user,
@@ -422,6 +542,16 @@ class CompleteWorkoutSessionView(APIView):
             )
 
         trigger_user_context_sync(request.user)
+        log_user_activity(
+            request.user,
+            'WORKOUT_COMPLETE',
+            request=request,
+            details={
+                'session_id': session.id,
+                'day_name': session.workout_day.day_name if session.workout_day else 'Workout',
+                'completed_at': session.completed_at.isoformat(),
+            }
+        )
         telemetry = TelemetryService.recalculate_session_telemetry(session)
         serializer = WorkoutSessionSerializer(session)
 

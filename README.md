@@ -2,26 +2,26 @@
 
 > "Understand the user. Build the plan. Track the journey. Adapt when life changes."
 
-IRON FORGE is an intelligent, personalized full-stack real-time fitness intelligence platform powered by a React 19 frontend, Daphne ASGI server, Django Channels WebSockets, Django REST framework, PostgreSQL relational database, persistent ChromaDB vector store, and a local AI engine running **Qwen 3 1.7B** (`qwen3:1.7b`) with embeddings via **nomic-embed-text**.
+IRON FORGE is a full-stack, real-time fitness intelligence platform built with React 19, Vite, Tailwind CSS v4, Daphne ASGI, Django Channels WebSockets, Django REST Framework, PostgreSQL 18, ChromaDB, and a local Ollama LLM (**Qwen 3 1.7B** `qwen3:1.7b` + **nomic-embed-text** embeddings).
 
 ---
 
-## Minimalist White & Beige Design System
+## Minimalist White, Beige & Burgundy Design System
 
-The application features a clean, professional, high-performance UI:
-* **Color Palette**: Off-white/ivory canvas (`#fbfaf8`), warm beige elevated surfaces (`#f5f0e6`), crisp white cards (`#ffffff`), subtle borders (`#e6dfd3`), stone/charcoal text (`#171513`), and warm luxury bronze/gold accents (`#c29d59`).
-* **Minimal Typography**: Built with **Arial**, high-contrast **bold** headers, clean **italic** details, and terse, high-impact wordings.
-* **Productivity First**: Fast, clean interactions with zero clutter, real-time multi-tab state sync, and zero forced workout timers.
+IRON FORGE uses a clean, high-contrast minimalist aesthetic designed for clarity and focus:
+* **Color Palette**: Ivory canvas (`#fbfaf8`), warm beige elevated panels (`#f5f0e6`), crisp white cards (`#ffffff`), subtle borders (`#e6dfd3`), deep charcoal typography (`#171513`), and rich athletic burgundy accents (`#801426` / `#630c1c`).
+* **Universal Arial Typography**: Enforced globally (`Arial, "Helvetica Neue", Helvetica, sans-serif`) with clean weight hierarchy, large high-contrast KPI numerals, and terse, minimal labels.
+* **Focused Execution**: Zero clutter, streamlined navigation, split selection configured cleanly during onboarding or in Profile Settings, and self-paced workout logging.
 
 ---
 
 ## Real-Time Event-Driven Architecture
 
-IRON FORGE includes a complete real-time event system synchronizing live workout telemetry, set logging, personal records, dashboard analytics, and AI context without browser refreshes.
+IRON FORGE synchronizes live clock telemetry, active workout sessions, set-by-set performance logs, personal records, progress analytics, and AI trainer context in real time.
 
 ```
                     React 19 + Tailwind CSS v4 Frontend (Vite)
-                     [Minimal White & Beige + Arial Typography]
+                  [White, Beige & Burgundy + Arial Typography]
                                        |
                  +---------------------+---------------------+
                  | REST API (JWT)                            | WebSockets (One-Time Ticket)
@@ -29,87 +29,70 @@ IRON FORGE includes a complete real-time event system synchronizing live workout
        Django REST Framework                          Daphne ASGI Server
                  |                                           |
                  |                              Django Channels + Redis / InMemory
-                 |                               (User-isolated groups: `user_{id}`)
+                 |                               (User-isolated groups: user_{id})
                  |                                           |
                  +---------------------+---------------------+
                                        |
         +------------------------------+------------------------------+
         |                              |                              |
         v                              v                              v
-PostgreSQL 18.7                ChromaDB Vector Store          Local Ollama Daemon
-(Relational Master Truth &     (Semantic Fitness Memory)      (Gym Trainer Persona)
- Transactional Event Outbox)   - Isolated by user_id          - Model: qwen3:1.7b
-- Users & Biometrics           - Historical Context           - Live RAG Telemetry
-- 6-Day Workout Splits         - Embed: nomic-embed-text      - Instant Rule Fallback
+PostgreSQL 18                  ChromaDB Vector Store          Local Ollama Daemon
+(Relational Master Truth,      (Semantic Fitness Memory)      (Direct /api/chat LLM)
+ Activity & Event Outbox)      - Isolated by user_id          - Model: qwen3:1.7b
+- Users & Audit Trail          - Historical Context           - Live DB Context
+- Live Clock & Day Locking     - Embed: nomic-embed-text      - Clean Plain-Text Output
+- 6-Day Splits & Auto-Rollover
 - Manual Sets & Live PRs
-- Durable Event Outbox
 ```
 
-For complete technical documentation, see [REALTIME_IMPLEMENTATION.md](file:///d:/Projects/iron-evolve-main/REALTIME_IMPLEMENTATION.md).
+For full WebSocket & event architecture details, see [REALTIME_IMPLEMENTATION.md](REALTIME_IMPLEMENTATION.md).
 
 ---
 
 ## Core Features & Capabilities
 
-### 1. Complete Real-Time Synchronization
-* **WebSocket Handshake**: Authenticated with short-lived, one-time connection tickets (`POST /api/realtime/ticket/`) preventing credential leaks in query parameters.
-* **Multi-Tab Sync**: Synchronizes workout progress, timer state, and logged sets across all open browser tabs via `BroadcastChannel`.
-* **Offline Action Recovery**: Automatically queues set logging operations in `localStorage` when offline and replays them with authoritative backend idempotency keys (`idempotency_key`) upon reconnection.
-* **Live Personal Record Engine**: Calculates 1RM via Epley's formula upon every logged set and immediately broadcasts `analytics.personal_record_achieved` with live achievement toasts.
-* **Live Connection Indicator**: Visual status indicator in the navbar (`LIVE`, `RECONNECTING`, `SYNCING`, `OFFLINE`).
+### 1. Live Date, Day & Time Telemetry
+* **Real-Time Sync (`useLiveClock.js`)**: Automatically detects and ticks the live day of week, formatted date, live clock time, and time-of-day greeting across the Navbar, Command Center (`Dashboard`), and Training Schedule (`Train`).
+* **Timezone Alignment**: Backend configured for `Asia/Kolkata` (`TIME_ZONE`) so schedule boundaries and daily session tracking align seamlessly with local midnight.
 
-### 2. Linear 8-Step Setup Wizard
-Starts immediately upon first-time sign up or login with complete data persistence:
+### 2. Strict Schedule Day Locking & Missed-Workout Rollover
+* **Strict Day Locking**: Future workout days remain strictly locked until `12:00 AM` on their scheduled day. Completing today's workout locks repeat starts for the same day to protect recovery.
+* **Automatic Missed-Workout Rollover**: If an earlier training day in the active week was missed, the backend detects the gap and compounds those missed movements into today's session (or allows shifting the rotation forward by 1 day), automatically marking both fulfilled on completion.
+
+### 3. Self-Paced Workout Player & 10-Movement Biomechanical Avatar
+* **Auto-Advancing Movement Flow**: Logging all target sets for a movement automatically triggers a confirmation banner and advances smoothly to the next exercise.
+* **Interactive 2D SVG Biomechanical Avatar (`WorkoutAvatar.jsx`)**: High-FPS SVG anatomy engine featuring 10 calibrated movement models:
+  * *Upper Body*: Overhead Press (`press`), Bench Press (`bench`), Skull Crushers / Pushdown (`triceps`), Biceps Curl (`curl`), Lateral Raise (`lateral`), Lat Pulldown / Row (`row`)
+  * *Lower Body & Core*: Back Squat (`squat`), Deadlift / RDL (`deadlift`), Abdominal Crunch (`abs`), Standing Calf Raise (`calves`)
+  * Live contraction phase indicators (`Concentric`, `Peak Contraction`, `Eccentric`, `Reset`) and glowing muscle highlights.
+* **Manual Set Logging**: Clean table per movement with **Set #**, **Weight (kg)**, **Reps Done**, `+ Add Set`, `Delete Set`, and instant Epley 1RM Personal Record calculation.
+
+### 4. Linear 8-Step Setup Wizard & Profile Split Control
+Starts automatically on registration with persistent state:
 1. **Profile**: Personal dimensions (Age, Sex, Height, Weight, Activity factor).
-2. **Metrics**: Diagnostic body composition (SMM, PBF, Visceral fat, BMR).
-3. **Analysis**: Visual body composition assessment and metabolic baselines.
-4. **Goal**: Target direction (Recomposition, Hypertrophy/Bulk, Cutting, Strength).
-5. **6-Day Split Selection**: Choice between 3 distinct architectures:
+2. **Metrics**: Body composition diagnostics (SMM, PBF, Visceral fat, BMR).
+3. **Analysis**: Metabolic baselines and body composition assessment.
+4. **Goal**: Training objective (Body Recomposition, Hypertrophy / Lean Bulk, Cutting, Functional Strength).
+5. **6-Day Split Architecture**: Configured in Onboarding or updated anytime in **Profile Settings** (`ProfileSettings.jsx`):
    * **Push / Pull / Legs (PPL)**
    * **Two Muscles Per Day (Double Split)**
    * **Single Muscle Per Day (Bro Split)**
-6. **Nutrition**: Diet type (Non-Veg, Eggetarian, Vegetarian, Vegan), daily calories & protein.
-7. **Preview**: Immediate preview of the 6-day generated schedule.
-8. **Complete**: 1-click launch into the Command Center.
+6. **Nutrition**: Diet type (Non-Veg, Eggetarian, Vegetarian, Vegan), calorie & macro targets.
+7. **Preview**: Immediate preview of the generated 6-day program + Day 7 recovery.
+8. **Complete**: Launch directly into the Command Center.
 
-### 3. 6-Day Workout Scheduling & 3 Split Types
-Every day of the 6 scheduled days has structured exercises with Day 7 as an active recovery day:
-* **Push / Pull / Legs (PPL)**: Push A, Pull A, Legs A, Push B, Pull B, Legs B.
-* **Two Muscles Per Day**: Chest & Triceps, Back & Biceps, Shoulders & Abs, Quads & Calves, Chest & Back, Hamstrings & Arms.
-* **Single Muscle Per Day**: Dedicated single muscle focus (Chest, Back, Shoulders, Arms, Legs, Core & Conditioning).
-* **Week-to-Week Adaptation (Weeks 1 to 4)**: Workouts rotate dynamically every week to promote continuous progressive overload and avoid plateaus:
-  * *Week 1*: Hypertrophy volume (8–12 reps, 3 sets).
-  * *Week 2*: Progressive overload intensity (6–8 compound reps, 4 sets).
-  * *Week 3*: Angle variations & isolation (10–14 reps).
-  * *Week 4*: Peak pump & drop sets (12–15 reps).
+### 5. Progress Hub (`Evolve`) & Security Audit Trail
+* **Performance & Volume Analytics**: Aggregates total completed workouts, total volume lifted (kg), cumulative reps, and working sets with expandable set-by-set session logs.
+* **Body Composition Charts**: Recharts trajectory plotting bodyweight, skeletal muscle mass, and body fat percentage.
+* **User Activity Audit Log (`UserActivityLog`)**: Tracks `REGISTER`, `LOGIN`, `LOGOUT`, `WORKOUT_START`, `PERFORMANCE_LOG`, and `WORKOUT_COMPLETE` events with timestamps, IP address, and metadata via `GET /api/auth/activity/`.
 
-### 4. Missed Workout Intelligence & Auto-Merging
-If a user misses a workout, the app never lets them fall behind:
-* **Missed Workout Alert**: Automatically detects if yesterday or a previous day was uncompleted.
-* **Merge Muscles into Today**: Merges the missed muscle group directly into today's session. The athlete performs both workouts / both muscles in one combined session.
-* **Shift Schedule**: Shifts the 6-day rotation forward by 1 day so no workout is skipped.
+### 6. AI Gym Trainer (`ForgeAI`)
+* **Direct Ollama Inference**: Invokes local `qwen3:1.7b` via `/api/chat` grounded in live database state (today's schedule, logged volume, PRs, missed workouts, and protein/hydration targets).
+* **Clean Professional Output**: Automatically strips `<think>` blocks, markdown asterisks (`*`, `**`), and shouting headers so every response reads cleanly like a knowledgeable strength coach.
 
-### 5. Self-Paced Workout Player & Realistic Anatomical Musculature
-* **Zero Forced Timers**: No countdown clocks rushing the user. Athletes log at their own pace.
-* **Manual Set Logging**: Clean table per movement with **Set #**, **Weight (kg)**, **Reps Completed**, and a **[✓] Log** button. Quick `+ Add Set`, `Edit`, and `Delete Set` controls.
-* **Realistic 2D SVG Anatomical Engine**: High-FPS GPU-accelerated graphics featuring:
-  * **Complete Anatomical Musculature**: Pectorals (clavicular & sternal heads), anterior/lateral/posterior deltoids, latissimus dorsi, trapezius, biceps brachii, triceps brachii (lateral, long & medial heads), quadriceps with teardrop vastus medialis, glutes, hamstrings, and segmented rectus abdominis.
-  * **Dynamic Glowing Contractions**: High-intensity warm amber-to-crimson illumination highlighting working target muscles in real time during movement eccentric/concentric phases.
-  * **Active Synergist & Biomechanical Cues**: Displays primary movers, supporting stabilizers, and concise form execution cues.
-
-### 6. Real-Time Telemetry & Session History Log
-* **Authoritative Timestamps**: Captures exact start, pause, resume, and completion dates and times (`started_at`, `paused_at`, `completed_at`).
-* **Session Telemetry**: Records duration in minutes, cumulative volume lifted in kilograms, total sets performed, and exact timestamps per set.
-* **History & Activity Log Tab**: Integrated into the Training page allowing users to inspect past workouts, observe tonnage progression, and view set-by-set telemetry.
-
-### 7. AI Gym Trainer (Live Knowledge & Persona)
-Powered by local RAG, live database context, and an elite strength coach persona:
-* Answers like a direct, commanding, motivating gym trainer.
-* Grounded in live database status:
-  * *"How is my workout going?"* &rarr; Reports active split, weekly consistency count, and recent PRs.
-  * *"Which workout should I do now?"* &rarr; Details today's scheduled session, target muscle groups, and key exercises.
-  * *"What about tomorrow's workout?"* &rarr; Previews tomorrow's scheduled focus and recovery/protein prep.
-  * *"What about if I miss one day?"* &rarr; Explains merging the missed muscles into tomorrow vs. shifting the rotation.
+### 7. Real-Time Multi-Tab Sync & Offline Queue
+* **One-Time Ticket WebSockets**: Secure handshake (`POST /api/realtime/ticket/`) with user-isolated groups.
+* **Multi-Tab & Offline Recovery**: Synchronizes workout state across tabs via `BroadcastChannel` and queues offline set logs in `localStorage` with `idempotency_key` replay.
 
 ---
 
@@ -122,18 +105,22 @@ iron-evolve-main/
 │   ├── src/
 │   │   ├── api/client.js         # Centralized Axios API client
 │   │   ├── context/AuthContext   # Global Auth & Onboarding State
-│   │   ├── components/           # Navbar, Sidebar, WorkoutPlayer, ExerciseMotionGraphic
+│   │   ├── hooks/
+│   │   │   ├── useLiveClock.js   # Live day, date, time & greeting hook
+│   │   │   ├── useSessionTimer.js
+│   │   │   └── useWorkoutRealtime.js
+│   │   ├── components/           # Navbar, Sidebar, WorkoutPlayer, WorkoutAvatar
 │   │   ├── pages/
-│   │   │   ├── Dashboard.jsx     # Command Center & Directives
+│   │   │   ├── Dashboard.jsx     # Live Command Center & Priority Directive
 │   │   │   ├── Onboarding.jsx    # Linear 8-Step Setup Wizard
-│   │   │   ├── Train.jsx         # 6-Day Split Engine, Missed Catchup, Week Selector
+│   │   │   ├── Train.jsx         # Daily Schedule, Locking & Session Player
 │   │   │   ├── Fuel.jsx          # Macros, Food & Water Loggers
 │   │   │   ├── ForgeAI.jsx       # AI Gym Trainer Chatbot
-│   │   │   ├── Evolve.jsx        # Transformation Trends & Measurement Logger
-│   │   │   ├── ProfileSettings   # Preferences & Account Settings
-│   │   │   ├── Login.jsx         # Clean Auth + One-Click Demo
+│   │   │   ├── Evolve.jsx        # Progress Hub, Workout Logs & Composition Charts
+│   │   │   ├── ProfileSettings   # Biometrics, Split Preferences & Account Settings
+│   │   │   ├── Login.jsx         # Clean Authentication
 │   │   │   └── Register.jsx      # New Athlete Registration
-│   │   ├── index.css             # White & Beige Design Tokens + 60 FPS Keyframes
+│   │   ├── index.css             # White, Beige & Burgundy Tokens + Arial Rules
 │   │   └── App.jsx               # Application Routing
 │   ├── package.json
 │   └── vite.config.js
@@ -142,67 +129,79 @@ iron-evolve-main/
 │   ├── manage.py
 │   ├── config/                   # settings.py, urls.py, wsgi.py, asgi.py
 │   ├── apps/
-│   │   ├── accounts/             # JWT Authentication & User Profiles
+│   │   ├── accounts/             # JWT Auth, UserActivityLog Audit & Endpoints
 │   │   ├── profiles/             # User Profiles & Onboarding State
 │   │   ├── body_analysis/        # InBody Diagnostic Parsers & Metrics
 │   │   ├── goals/                # Hypertrophy / Recomp Recommendation Engine
-│   │   ├── training/             # 6-Day Split Generator, Missed Merging, Set Logger
+│   │   ├── training/             # 6-Day Splits, Day Locking, Rollover & Set Logger
 │   │   ├── nutrition/            # Macro Calculations & Food Database
-│   │   ├── progress/             # Progress Measurements
-│   │   ├── chatbot/              # Gym Trainer RAG Context & ChromaDB
-│   │   └── core/                 # Health Checks & Dashboard Endpoints
-│   ├── tests/                    # Automated Test Suite (7 tests passed)
+│   │   ├── progress/             # Evolve Analytics & Workout History
+│   │   ├── chatbot/              # Gym Trainer RAG Context, Ollama & ChromaDB
+│   │   ├── realtime/             # Channels Consumers, Events & Telemetry Services
+│   │   └── core/                 # Health Checks, Dashboard & reset_all_data Command
+│   ├── tests/                    # Automated Unit & QA Test Suites
+│   ├── test_linear_flow.py       # 11-Step End-to-End Linear Verification Suite
+│   ├── test_ai_queries.py        # Ollama Plain-Text & Accuracy Verification
 │   └── requirements.txt
 │
 ├── storage/                      # Vector DB & Uploads
 │   ├── chroma/
 │   └── uploads/
 │
-├── start.bat                     # Single-click launcher
-└── README.md                     # Comprehensive Guide
+├── start.bat                     # Unified Single-Click Windows Launcher
+└── README.md                     # Project Documentation
 ```
 
 ---
 
 ## Quick Start Guide
 
-### Pre-requisites:
-- Python 3.14 venv (`D:\Dependencies\Python\venv`)
-- PostgreSQL 18.7 (Database `iron_forge`)
-- Ollama running with `qwen3:1.7b` and `nomic-embed-text`
-- Node.js & npm
+### Prerequisites
+* Python 3.12+ (or configured venv)
+* PostgreSQL 18 (Database `iron_forge`, listening on port `5432`)
+* Ollama running locally with `qwen3:1.7b` and `nomic-embed-text`
+* Node.js & npm
 
-### Starting the Application:
-Simply double-click `start.bat` in the project root, or execute:
+### Starting with the Unified Windows Launcher
+Double-click `start.bat` in the project root. The launcher automatically:
+1. Verifies/starts PostgreSQL 18 on port `5432`.
+2. Verifies/starts the local Ollama AI daemon.
+3. Synchronizes Django migrations and runs `reset_all_data --no-demo` for a clean login start.
+4. Starts the Django backend server (`0.0.0.0:8000`) and Vite frontend dev server (`localhost:5173`).
+5. Opens the application at `http://localhost:5173/login`.
 
+### Manual Server Startup
 ```powershell
-# 1. Start Daphne ASGI Server with WebSockets (Port 8000)
-D:\Dependencies\Python\venv\Scripts\python.exe -m daphne -b 127.0.0.1 -p 8000 config.asgi:application
+# 1. Start Django Backend (Port 8000)
+python backend/manage.py runserver 0.0.0.0:8000
 
 # 2. Start React Frontend (Port 5173)
 cd frontend
 npm run dev
 ```
 
-### Access URLs:
+### Access URLs
 * **Frontend UI**: `http://localhost:5173`
-* **Backend API & WebSockets**: `http://127.0.0.1:8000/api/` & `ws://127.0.0.1:8000/ws/realtime/`
+* **Backend API**: `http://127.0.0.1:8000/api/`
+* **WebSockets**: `ws://127.0.0.1:8000/ws/realtime/`
 * **System Health**: `http://127.0.0.1:8000/api/health/`
-
-### Demo Credentials:
-* **Username**: `warrior`
-* **Password**: `forge123`
 
 ---
 
-## Running Automated Tests
+## Running Verification & Automated Tests
 
 ```powershell
-python backend/manage.py test apps.realtime.tests tests.test_backend
-```
+# Full 11-step linear end-to-end verification (Auth, Locking, Rollover, Progress, Audit Logs)
+cd backend
+python test_linear_flow.py
 
-Output:
-```
-Ran 18 tests in 36.565s
-OK (WebSocket Authentication, Channel Group Isolation, PR Epley Engine, Transactional Outbox, Idempotency, 6-Day Workouts, Nutrition, Dashboard)
+# Ollama AI trainer response & formatting verification
+python test_ai_queries.py
+
+# Django unit & realtime tests
+python manage.py test apps.realtime.tests tests.test_backend
+
+# Frontend production build check
+cd ../frontend
+npm run build
 ```

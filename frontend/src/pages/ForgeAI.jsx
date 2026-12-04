@@ -112,7 +112,7 @@ export const ForgeAI = () => {
       <div className="flex items-center justify-between pb-4 border-b border-[#e6dfd3]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#171513] flex items-center justify-center text-[#fbfaf8] shadow-xs">
-            <Bot className="w-5 h-5 text-[#c29d59]" />
+            <Bot className="w-5 h-5 text-[#801426]" />
           </div>
           <div>
             <h1 className="text-lg font-extrabold text-[#171513]">AI Gym Trainer</h1>
@@ -145,7 +145,7 @@ export const ForgeAI = () => {
             key={idx}
             type="button"
             onClick={() => handleSendMessage(prompt)}
-            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#ffffff] border border-[#e6dfd3] hover:border-[#171513] text-[11px] font-bold text-[#70685e] hover:text-[#171513] active:scale-[0.96] transition-all duration-150 cursor-pointer shadow-2xs"
+            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#ffffff] border border-[#e6dfd3] hover:border-[#801426] text-[11px] font-bold text-[#70685e] hover:text-[#801426] active:scale-[0.96] transition-all duration-150 cursor-pointer shadow-2xs"
           >
             {prompt}
           </button>
@@ -178,7 +178,7 @@ export const ForgeAI = () => {
                     : 'bg-[#ffffff] text-[#171513] border border-[#e6dfd3] rounded-tl-none shadow-xs'
                 }`}
               >
-                {m.content}
+                {m.content ? m.content.replace(/\*{1,3}/g, '').trim() : ''}
               </div>
             </div>
           );
@@ -206,15 +206,15 @@ export const ForgeAI = () => {
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Ask your coach (e.g. Which workout should I do now?)"
-          className="flex-1 px-4 py-3 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-sm font-medium text-[#171513] placeholder-[#a8a29e] focus:outline-none focus:border-[#171513]"
+          className="flex-1 px-4 py-3 rounded-xl bg-[#ffffff] border border-[#e6dfd3] text-sm font-medium text-[#171513] placeholder-[#a8a29e] focus:outline-none focus:border-[#801426]"
         />
         <button
           type="submit"
           disabled={!inputText.trim() || loading}
-          className="py-3 px-5 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.96] transition-all duration-150 disabled:opacity-40 shadow-xs"
+          className="py-3 px-5 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-xs flex items-center gap-2 cursor-pointer active:scale-[0.96] transition-all duration-150 disabled:opacity-40 shadow-xs"
         >
           <span>Ask</span>
-          <Send className="w-3.5 h-3.5 text-[#c29d59]" />
+          <Send className="w-3.5 h-3.5 text-[#ffffff]" />
         </button>
       </form>
     </div>

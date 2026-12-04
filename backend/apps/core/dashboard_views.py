@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from django.utils import timezone
 from rest_framework import status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -13,41 +14,61 @@ class DashboardView(APIView):
 
     def get(self, request):
         user = request.user
-        today = date.today()
+        local_now = timezone.localtime()
+        today = local_now.date()
         today_str = str(today)
 
         # 1. Greeting & User Profile info
         full_name = f"{user.first_name} {user.last_name}".strip() or user.username
-        hour = 12
+        hour = local_now.hour
         greeting = "Good afternoon"
         if hour < 12:
             greeting = "Good morning"
         elif hour >= 18:
             greeting = "Good evening"
 
+        day_name = local_now.strftime("%A")
+        today_formatted = local_now.strftime("%A, %B %d, %Y")
+        time_formatted = local_now.strftime("%I:%M %p")
+
         # 2. Workout Plan & Today's Mission
         plan = user.workout_plans.filter(is_active=True).first()
         today_day = None
         mission = None
         is_today_completed = False
+        today_session = None
 
         if plan:
             # Match day of week (e.g. Day 1, 2, etc.)
             days = list(plan.days.all())
             if days:
-                weekday_idx = today.weekday()  # 0 is Monday
+                weekday_idx = today.weekday()  # 0 is Monday, 5 is Saturday
                 day_idx = weekday_idx % len(days)
                 today_day = days[day_idx]
                 
                 # Check if session completed today
-                session_today = WorkoutSession.objects.filter(
+                today_session = WorkoutSession.objects.filter(
                     user=user,
                     workout_day=today_day,
                     started_at__date=today,
                     is_completed=True
                 ).first()
-                if session_today:
+                if today_session:
                     is_today_completed = True
+
+                # Check for any missed day earlier in the current week (e.g. Tuesday missed and today is Wednesday/Saturday)
+                missed_day = None
+                recent_completed_day_ids = list(WorkoutSession.objects.filter(
+                    user=user,
+                    is_completed=True,
+                    started_at__gte=local_now - timedelta(days=7)
+                ).values_list('workout_day_id', flat=True))
+
+                for d in days:
+                    if d.day_number < (day_idx + 1) and not getattr(d, 'is_rest', False) and "Rest" not in d.day_name:
+                        if d.id not in recent_completed_day_ids:
+                            missed_day = d
+                            break
 
                 mission = {
                     "workout_day_id": today_day.id,
@@ -56,6 +77,12 @@ class DashboardView(APIView):
                     "duration_minutes": today_day.estimated_duration_minutes,
                     "exercise_count": today_day.exercises.count(),
                     "is_completed": is_today_completed,
+                    "is_compounded": missed_day is not None and not is_today_completed,
+                    "missed_day_id": missed_day.id if missed_day else None,
+                    "missed_day_name": missed_day.day_name if missed_day else None,
+                    "catchup_exercises": [we.exercise.name for we in missed_day.exercises.all()[:2]] if missed_day else [],
+                    "completed_sets_count": today_session.sets.count() if today_session else 0,
+                    "completed_volume_kg": round(sum(s.weight_kg * s.reps_completed for s in today_session.sets.all()), 1) if today_session else 0.0,
                     "exercises": [
                         {
                             "name": we.exercise.name,
@@ -99,7 +126,7 @@ class DashboardView(APIView):
                 "priority": "HIGH",
                 "title": f"Execute: {mission['day_name']}",
                 "description": f"Target focus: {mission['target_focus']}. Estimated duration: {mission['duration_minutes']} min.",
-                "action_label": "Start Workout",
+                "action_label": "View Schedule",
                 "action_route": "/train"
             }
         elif is_today_completed and p_consumed < targets['protein_target']:
@@ -142,7 +169,11 @@ class DashboardView(APIView):
 
         return Response({
             "greeting": f"{greeting}, {full_name}",
-            "today_date": today.strftime("%A, %B %d, %Y"),
+            "athlete_name": full_name,
+            "today_date": today_formatted,
+            "day_name": day_name,
+            "current_time": time_formatted,
+            "is_today_completed": is_today_completed,
             "today_mission": mission,
             "next_best_action": next_action,
             "metrics": {

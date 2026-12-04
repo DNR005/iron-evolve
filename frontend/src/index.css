@@ -12,7 +12,15 @@
     --accent-dark: #12100e;
     --accent-gold: #c29d59;
     --accent-gold-hover: #b08a42;
-    --accent-red: #c2410c;
+    --accent-burgundy: #801426;
+    --accent-burgundy-hover: #630c1c;
+    --accent-burgundy-subtle: #fcf2f4;
+    --accent-burgundy-border: #f3cbd2;
+    --accent-red: #801426;
+  }
+
+  *, *::before, *::after, html, body, button, input, select, textarea {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important;
   }
 
   body {

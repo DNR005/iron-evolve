@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { healthAPI } from '../api/client';
 import { ConnectionIndicator } from './ConnectionIndicator';
+import { useLiveClock } from '../hooks/useLiveClock';
 import {
   Dumbbell,
   Shield,
@@ -10,12 +11,14 @@ import {
   Database,
   LogOut,
   User as UserIcon,
+  Clock,
 } from 'lucide-react';
 
 export const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [health, setHealth] = useState(null);
+  const liveClock = useLiveClock();
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -44,14 +47,14 @@ export const Navbar = () => {
       <div className="flex items-center gap-3">
         <Link to="/" className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[#171513] flex items-center justify-center text-[#fbfaf8] shadow-sm">
-            <Dumbbell className="w-5 h-5 text-[#c29d59]" />
+            <Dumbbell className="w-5 h-5 text-[#801426]" />
           </div>
           <div>
             <span className="font-extrabold tracking-wider text-base text-[#171513]">
-              IRON <span className="text-[#c29d59] italic">FORGE</span>
+              IRON <span className="text-[#801426] font-black tracking-normal">FORGE</span>
             </span>
-            <span className="text-[10px] tracking-widest text-[#70685e] uppercase block font-semibold">
-              Performance Systems
+            <span className="text-[10px] tracking-widest text-[#70685e] uppercase block font-bold">
+              Athletic Intelligence
             </span>
           </div>
         </Link>
@@ -59,6 +62,12 @@ export const Navbar = () => {
 
       {/* Actions */}
       <div className="flex items-center gap-3">
+        {/* Live Date, Day & Time Ticker */}
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#fbfaf8] border border-[#e6dfd3] text-xs font-bold text-[#171513] shadow-2xs">
+          <Clock className="w-3.5 h-3.5 text-[#801426]" />
+          <span>{liveClock.dayName}, {liveClock.simpleTime}</span>
+        </div>
+
         {/* Real-time WebSocket Status Indicator */}
         <ConnectionIndicator />
 

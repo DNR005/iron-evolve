@@ -184,14 +184,45 @@ def retrieve_user_context(user, query_text, n_results=4):
     return [d['content'] for d in docs]
 
 def clean_ollama_thinking_tags(text):
-    """Removes Qwen 3 internal <think>...</think> reasoning blocks from user-visible text."""
+    """Removes Qwen 3 internal <think>...</think> reasoning blocks from user-visible text while preserving the direct AI response."""
     if not text:
         return ""
-    # Strip <think>...</think> content if present
-    cleaned = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL)
-    # Strip opening/closing standalone think tags if unclosed
-    cleaned = re.sub(r'</?think>', '', cleaned)
-    return cleaned.strip()
+    if '</think>' in text:
+        cleaned = text.split('</think>', 1)[-1].strip()
+    else:
+        cleaned = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL)
+        cleaned = re.sub(r'</?think>', '', cleaned).strip()
+    return cleaned if cleaned else text.strip()
+
+def sanitize_ai_response(text):
+    """
+    Cleans raw Ollama output:
+    1. Removes <think>...</think> reasoning blocks.
+    2. Strips all asterisks (**, *) so text is clean, professional plain text.
+    3. Strips weird uppercase header shouting / acronym intro lines (e.g. HEA - HURT...).
+    4. Cleans up excessive newlines.
+    """
+    if not text:
+        return ""
+    # 1. Thinking tags
+    cleaned = clean_ollama_thinking_tags(text)
+    
+    # 2. Strip asterisks completely
+    cleaned = cleaned.replace('**', '').replace('*', '')
+
+    # 3. Strip shouting acronym headers like "HEA - HURT, EXHAUSTED, ABDOMINAL?" or "CORE, CALVES & CONDITIONING DAY!" at start
+    lines = cleaned.split('\n')
+    while lines and lines[0].strip():
+        first_line = lines[0].strip()
+        if re.match(r'^[A-Z0-9\s–—\-\?!:,\'"]{8,}$', first_line) and any(kw in first_line for kw in ['HURT', 'EXHAUSTED', 'DAY!', 'HEA', 'ALERT']):
+            lines.pop(0)
+        else:
+            break
+    cleaned = '\n'.join(lines).strip()
+
+    # 4. Remove any remaining asterisks
+    cleaned = re.sub(r'\*{1,3}', '', cleaned).strip()
+    return cleaned
 
 def call_local_ollama_model(system_prompt, user_prompt, conversation_history=None):
     """
@@ -215,17 +246,17 @@ def call_local_ollama_model(system_prompt, user_prompt, conversation_history=Non
         "messages": messages,
         "stream": False,
         "options": {
+            "num_ctx": 2048,
+            "num_predict": 400,
             "temperature": 0.6,
             "top_p": 0.9,
         }
     }
     try:
-        resp = requests.post(url, json=payload, timeout=45)
+        resp = requests.post(url, json=payload, timeout=60)
         if resp.status_code == 200:
             content = resp.json().get("message", {}).get("content", "")
-            cleaned = clean_ollama_thinking_tags(content)
-            # Ensure we keep the exact response as written from the AI itself
-            final_text = cleaned if cleaned else content
+            final_text = sanitize_ai_response(content)
             return final_text, None
         return None, f"Ollama HTTP {resp.status_code}"
     except Exception as e:

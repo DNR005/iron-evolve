@@ -9,18 +9,27 @@ def calculate_goal_recommendation(user):
     weight = 75.0
     height = 175.0
     
-    if hasattr(user, 'profile'):
+    if hasattr(user, 'profile') and user.profile:
         sex = user.profile.sex or 'male'
-        weight = user.profile.weight or 75.0
-        height = user.profile.height or 175.0
+        try:
+            weight = float(user.profile.weight or 75.0)
+        except (ValueError, TypeError):
+            weight = 75.0
+        try:
+            height = float(user.profile.height or 175.0)
+        except (ValueError, TypeError):
+            height = 175.0
 
     pbf = None
     smm = None
     if latest_measurement:
-        weight = latest_measurement.weight
-        height = latest_measurement.height
-        pbf = latest_measurement.percent_body_fat
-        smm = latest_measurement.skeletal_muscle_mass
+        try:
+            weight = float(latest_measurement.weight or weight)
+            height = float(latest_measurement.height or height)
+            pbf = float(latest_measurement.percent_body_fat) if latest_measurement.percent_body_fat is not None else None
+            smm = float(latest_measurement.skeletal_muscle_mass) if latest_measurement.skeletal_muscle_mass is not None else None
+        except (ValueError, TypeError):
+            pass
 
     # If no InBody PBF, approximate from BMI
     bmi = weight / ((height / 100.0) ** 2) if height > 0 else 24.0

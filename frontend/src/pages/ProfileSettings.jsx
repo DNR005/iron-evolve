@@ -256,6 +256,19 @@ export const ProfileSettings = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <div>
+                <label className="text-[10px] font-extrabold uppercase text-[#70685e] block mb-1">Split Architecture</label>
+                <select
+                  value={trainingProfile?.split_type || 'ppl'}
+                  onChange={(e) => setTrainingProfile({ ...trainingProfile, split_type: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-xs font-bold text-[#171513] focus:outline-none focus:border-[#171513]"
+                >
+                  <option value="ppl">Push / Pull / Legs (PPL)</option>
+                  <option value="double_muscle">Two Muscles / Day (Chest & Tri, Back & Bi)</option>
+                  <option value="single_muscle">Single Muscle / Day (Bro Split)</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="text-[10px] font-extrabold uppercase text-[#70685e] block mb-1">Days Per Week</label>
                 <select
                   value={trainingProfile?.available_days || 6}

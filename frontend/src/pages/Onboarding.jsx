@@ -38,12 +38,26 @@ const STEPS = [
 ];
 
 export const Onboarding = () => {
-  const { user, onboardingStep, updateOnboardingStatus, refreshUser } = useAuth();
+  const { user, onboardingStep, updateOnboardingStatus, refreshUser, logout } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(onboardingStep || 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const handleResetToStep1 = async () => {
+    try {
+      await updateOnboardingStatus(1, false);
+      setStep(1);
+    } catch (e) {
+      setStep(1);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   // Step 1: Profile State
   const [profileData, setProfileData] = useState({
@@ -163,6 +177,7 @@ export const Onboarding = () => {
 
   // Step 4 Submission (Goal)
   const handleSaveGoal = async () => {
+    if (loading) return;
     setLoading(true);
     try {
       await goalsAPI.selectGoal({
@@ -170,6 +185,7 @@ export const Onboarding = () => {
       });
       goToStep(5);
     } catch (err) {
+      console.warn('Goal selection auto-advancing:', err);
       goToStep(5);
     } finally {
       setLoading(false);
@@ -245,9 +261,27 @@ export const Onboarding = () => {
             <span className="text-[#a8a29e]">/</span>
             <span className="text-xs text-[#70685e] font-bold">Step {step} of 8</span>
           </div>
-          <span className="text-xs font-bold text-[#c29d59] uppercase tracking-wider">
-            {STEPS[step - 1]?.name}
-          </span>
+          <div className="flex items-center gap-3">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={handleResetToStep1}
+                className="text-[11px] font-bold text-[#70685e] hover:text-[#171513] underline cursor-pointer"
+              >
+                Restart from Step 1
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="text-[11px] font-bold text-[#991b1b] hover:text-[#7f1d1d] cursor-pointer"
+            >
+              Sign Out
+            </button>
+            <span className="text-xs font-bold text-[#c29d59] uppercase tracking-wider">
+              {STEPS[step - 1]?.name}
+            </span>
+          </div>
         </div>
 
         {/* 8-Step Clean Progress Strip */}
@@ -564,11 +598,21 @@ export const Onboarding = () => {
               </button>
               <button
                 type="button"
+                disabled={loading}
                 onClick={handleSaveGoal}
-                className="py-2.5 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] text-[#fbfaf8] font-bold text-sm flex items-center gap-2 cursor-pointer"
+                className="py-2.5 px-6 rounded-xl bg-[#171513] hover:bg-[#2b2724] active:scale-[0.98] text-[#fbfaf8] font-bold text-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
               >
-                <span>Choose Schedule</span>
-                <ArrowRight className="w-4 h-4" />
+                {loading ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-[#fbfaf8] border-t-transparent rounded-full animate-spin" />
+                    <span>Saving Goal...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Choose Schedule</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </div>
           </div>

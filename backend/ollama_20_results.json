@@ -1,0 +1,122 @@
+[
+  {
+    "query": "Which workout should I do now?",
+    "response": "**Bench Press Focus: Chest, Shoulders, Triceps**  \n**Today’s Workout:** Barbell Bench Press, Overhead Barbell Press, Incline Dumbbell Press, Dumbbell Lateral Raise, Skull Crushers  \n\n**Key Focus:** Maximize chest and shoulder activation while building triceps size.  \n\n**Sets & Reps:**  \n- **Barbell Bench Press:** 4 x 8–10 (Heavy, focus on depth and contraction)  \n- **Overhead Barbell Press:** 3 x 8–10 (Upper chest emphasis)  \n- **Incline Dumbbell Press:** 4 x 8–10 (Middle chest focus)  \n- **Dumbbell Lateral Raise:** 4 x 12–15 (Shoulders, upper triceps)  \n- **Skull Crushers:** 4 x 8–10 (Triceps, shoulder stability)  \n\n**Volume:** 1,840 kg (4 sets x 450 kg total)  \n\n**Post-Workout Nutrition:**  \n- **Protein:** 25–30g (e.g., whey protein powder, chicken, eggs)  \n- **Carbs:** 200–300g (e.g., oats, rice cakes, fruits)  \n- **Fats:** 40–50g (e.g., avocado, nuts, olive oil)  \n\n**Next Day Prep:**  \n- **Rest Periods:** 60–90 seconds between sets  \n- **Superset Option:** Finish with a 30-second rest before a light cardio or mobility session  \n\n**Goal:** Build chest and shoulder",
+    "time": 12.5,
+    "status": "ok"
+  },
+  {
+    "query": "How is my workout going?",
+    "response": "Your workout is solid. You're hitting the key lifts with good intensity and volume. The total lifted weight is strong—1,840 kg—and you're maintaining good form throughout. Keep the consistency, and focus on quality over quantity. \n\nNow, what's next? Let's talk about how to optimize your next session.",
+    "time": 4.13,
+    "status": "ok"
+  },
+  {
+    "query": "What about tomorrow's workout?",
+    "response": "Tomorrow's workout is a **pull day** focused on **back and biceps**. You’ll be doing **overhead press**, **decline barbell rows**, **close grip barbell curls**, and **barbell pullovers**.\n\n**Focus:**  \n- **Back (Latissimus Dorsi, Trapezius)**: Decline rows, pullovers, and overhead press.  \n- **Biceps (Brachialis, Brachioradialis)**: Close grip curls, barbell curls, and pullovers.\n\n**Volume Target:** 4 sets x 8–12 reps (focus on quality over quantity).\n\n**Nutrition Tip:**  \nEat **protein-rich meals** post-workout to support muscle recovery. Aim for **3–5g of protein per kg of body weight** (about 230–390g daily).\n\nLet’s get the **pull day intensity** right — you’ve got this! 💪",
+    "time": 7.54,
+    "status": "ok"
+  },
+  {
+    "query": "How much volume have I lifted today?",
+    "response": "**Volume Today:** 1,840 kg.  \n**Sets Logged:** 4.  \n**Focus:** Chest, Shoulders, Triceps.  \n\n**Great job!** You’re hitting the volume to build hypertrophy. Keep pushing! 🏋️‍♂️💪",
+    "time": 3.87,
+    "status": "ok"
+  },
+  {
+    "query": "What if I miss one day?",
+    "response": "If you miss a day, **you're missing out on progression**. Your body needs consistency to build strength and muscle. \n\n**Don’t skip days.** If you must rest, **rest smartly** — focus on **quality recovery** with sleep, nutrition, and light activity. But if you’re in the **active split**, **don’t skip a session**.\n\nYour current volume is already **1,840 kg**, so pushing harder is the only way to grow. **Stick to your plan.**",
+    "time": 5.12,
+    "status": "ok"
+  },
+  {
+    "query": "How can I increase my bench press?",
+    "response": "Increase your bench press by focusing on **volume, intensity, and proper form**. Here's how to do it:\n\n1. **Add Weight**: Start with 95kg (your PR) and gradually increase by 5-10kg per week.  \n2. **Increase Sets/Reps**: Aim for 4-6 sets of 4-6 reps (focus on 3-5 reps for hypertrophy).  \n3. **Improve Technique**: Ensure your chest is slightly forward, elbows close to your body, and core engaged.  \n4. **Rest Properly**: Rest 1-2 minutes between sets.  \n5. **Rest Days**: Prioritize rest days to allow muscle recovery.  \n\n**Example Routine**:  \n- 4x4-6 (3-5 reps)  \n- 4x4-6 (3-5 reps)  \n- 4x4-6 (3-5 reps)  \n\nTrack your progress and adjust as needed. Stay consistent, and you’ll see results! 💪",
+    "time": 7.97,
+    "status": "ok"
+  },
+  {
+    "query": "My biceps are not growing, what should I change?",
+    "response": "Increase weight or reps, prioritize progressive overload, ensure proper form, and focus on compound movements like barbell curls or dumbbell pullovers. Also, optimize nutrition with adequate protein and recovery rest. Avoid overtraining and address any biomechanical issues.",
+    "time": 11.62,
+    "status": "ok"
+  },
+  {
+    "query": "Should I do cardio before or after lifting?",
+    "response": "Do **not** do cardio before or after lifting. Your body is already in a state of **supercompensation** during your session. Focus on **maximal strength and hypertrophy**. Cardio will **deplete your energy** and reduce your ability to lift heavy. Stick to your **strength training** protocol.",
+    "time": 4.0,
+    "status": "ok"
+  },
+  {
+    "query": "How many grams of protein should I eat per day?",
+    "response": "**PROTEIN INTAKE:**  \n**165g per day.**  \n\nThis aligns with your **target calories (2500 kcal)** and **hypertrophy goals**.  \n**Consistency is key**—eat enough to support muscle repair and growth.  \n**Avoid cutting**; focus on **high-quality protein sources** like chicken, fish, eggs, whey, or plant-based options.  \n\n**Stay hydrated** and **listen to your body** — but don’t skip meals!",
+    "time": 5.08,
+    "status": "ok"
+  },
+  {
+    "query": "My lower back hurts after deadlifts, check my form cues.",
+    "response": "1. Maintain neutral spine alignment throughout the pull—never round the lumbar.\n2. Engage your lats to keep the barbell glued to your shins and thighs.\n3. Drive through your heels and lock out by thrusting hips forward, not by hyperextending your lower back.",
+    "time": 11.65,
+    "status": "ok"
+  },
+  {
+    "query": "Can I train shoulders and legs on the same day?",
+    "response": "**YES.**  \nTrain shoulders and legs on the same day is **valid and effective** for a **push-pull-legs split**. However, **focus on one muscle group per session** to avoid overtraining.  \n\n**Shoulders** (chest + shoulders + triceps) are **high-volume**, so prioritize **chest** in this session.  \n**Legs** can be addressed in a **later session** or as a **secondary focus** if time allows.  \n\n**Plan:**  \n- **Chest + Shoulders + Triceps** (main focus)  \n- **Legs** (optional, but not the primary goal today)  \n\n**Why this works:**  \n- Chest is the **primary focus** for hypertrophy.  \n- Shoulders and triceps are **high-volume**, so they’ll be **trained with intensity**.  \n- Legs can be trained in a **later session** to avoid overtraining.  \n\n**Adjustments:**  \n- If you want to include legs, do them **after** the chest group.  \n- If you’re feeling fatigued, skip legs and focus on the main lift.  \n\n**Goal:**  \nMaximize **chest + shoulders + triceps** for **hypertrophy**.  \n\n**Train smart, not hard.** 💪",
+    "time": 9.76,
+    "status": "ok"
+  },
+  {
+    "query": "What is progressive overload and how do I apply it?",
+    "response": "Progressive overload is the principle of gradually increasing the stress placed on your muscles to stimulate growth and strength. It's the foundation of any effective strength training program.\n\n**How to Apply It:**\n\n1. **Increase Weight:** Gradually add more weight to your lifts (e.g., 5kg, 10kg, 15kg, etc.) each week.\n2. **Increase Reps/Sets:** Add more repetitions or sets over time to challenge your muscles further.\n3. **Increase Tempo:** Slow down the speed of your movement to increase muscle engagement.\n4. **Increase Intensity:** Add auxiliary lifts (e.g., decline press, overhead press) to add complexity and challenge.\n5. **Increase Volume:** Increase total weight lifted across all sets (e.g., 10x5 vs. 8x6).\n\n**Example:**\n- Start with 125kg x 5 reps on the bench press.\n- After 4 weeks, increase to 135kg x 5 reps.\n- Then, add a 5kg increment each week.\n\n**Key Tip:** Always progress slowly and consistently. Don't rush the process—your muscles need time to adapt.",
+    "time": 9.02,
+    "status": "ok"
+  },
+  {
+    "query": "Should I train to failure on every set?",
+    "response": "**NO.**  \n\nTrain to **failure** is a myth in **hypertrophy**. It's a **training philosophy** for **maximal strength**. For **hypertrophy**, you want **progressive overload** but **not to the point of failure**.  \n\n**Why?**  \n- **Failure** leads to **microtears** and **injury**.  \n- **Hypertrophy** requires **rest** between sets to allow for **muscle repair**.  \n- **Progressive overload** is achieved through **increasing weight, reps, or sets**, not by forcing failure.  \n\n**What's the right approach?**  \n- **4–6 sets per exercise**, with **12–15 seconds rest** between sets.  \n- **Focus on quality over quantity** — prioritize **technique** and **muscle engagement**.  \n\n**Example:**  \n- **Chest**: 4 sets of 8–12 reps.  \n- **Shoulders**: 4 sets of 8–12 reps.  \n- **Triceps**: 4 sets of 8–12 reps.  \n\nLet me know if you want a **specific workout plan** for your **Push Day A**.",
+    "time": 9.36,
+    "status": "ok"
+  },
+  {
+    "query": "What should I eat 1 hour before my workout?",
+    "response": "**Answer:**  \nEat a **complex carb-based meal** 1 hour before your workout. Focus on **whole grains, complex carbs, and a small amount of protein**. Examples:  \n- Toast with peanut butter  \n- Whole grain toast with avocado and banana  \n- Oatmeal with nuts and fruit  \n\nAvoid high-fiber foods (like whole grains) and **no dairy** 1 hour before your workout.",
+    "time": 4.56,
+    "status": "ok"
+  },
+  {
+    "query": "How long should I rest between heavy compound sets?",
+    "response": "**REST BETWEEN HEAVY COMPOUND SETS: 1-2 MINUTES**  \n\n**Why?**  \nHeavy compound sets (e.g., barbell bench press, overhead press) require **sufficient recovery** to maintain intensity and avoid fatigue. Resting 1–2 minutes allows your muscles to reset, ensuring you can push through the next set with full power and control.  \n\n**Tip:**  \nUse **1 minute for lighter sets** (e.g., 5–6 reps) and **2 minutes for heavier sets** (e.g., 3–4 reps). This balance ensures you’re not overtraining while still building strength.  \n\n**Adjust based on pace:**  \nIf you’re doing slow, controlled movements, rest longer. If you’re fast-paced, shorter rests.  \n\n**Goal:**  \nMaximize volume and intensity for **hypertrophy**—don’t sacrifice recovery for progress.",
+    "time": 7.33,
+    "status": "ok"
+  },
+  {
+    "query": "Is creatine safe and when should I take it?",
+    "response": "**CREATINE IS SAFEST AND MOST EFFECTIVE WHEN TAKEN PROPERLY.**  \n\n**When to Take It:**  \n- **Pre-Workout:** 5-10 grams 30-60 minutes before training to maximize performance.  \n- **Post-Workout:** 5-10 grams within 30 minutes to support recovery and muscle growth.  \n- **No Need for Splitting:** Take it daily, not just on workout days.  \n\n**Why It Works:**  \n- Increases water retention in muscles, improving strength and endurance.  \n- Enhances muscle fiber recruitment during high-intensity training.  \n\n**Important Notes:**  \n- **Avoid taking it with protein shakes or supplements** (like whey) to prevent unnecessary strain.  \n- **Stay hydrated**—creatinine is water-soluble, so drinking plenty of water is key.  \n\n**Final Tip:**  \nTake it **as a supplement**, not as a replacement for whole foods. It’s a powerful tool, but not a magic pill.  \n\nLet me know if you want a creatine loading phase or a tapering plan!",
+    "time": 8.54,
+    "status": "ok"
+  },
+  {
+    "query": "How do I break through a plateau on squats?",
+    "response": "Breakthrough your squat plateau by increasing **load** and **volume** strategically. Focus on **technique** and **rest** to maximize gains. Here’s how:\n\n1. **Increase Load**: Add 2–3kg to your current weight (e.g., if you’re doing 130kg, try 135–140kg).\n2. **Double Sets**: Do 3–4 sets of 6–8 reps, with 1–2 minutes rest between sets.\n3. **Add a Leg Raise or Hip Raise**: Perform 1–2 sets of 12–15 reps to target the quads and add volume.\n4. **Focus on Technique**: Ensure proper form to avoid injury and maximize muscle engagement.\n5. **Rest Periods**: Use 90–120 seconds between sets to allow for recovery.\n\n**Example Routine**:  \n- 135kg Squat (6–8 reps)  \n- 135kg Leg Raise (12–15 reps)  \n- 135kg Overhead Press (6–8 reps)  \n- 135kg Dumbbell Lateral Raise (12–15 reps)\n\n**Key Tip**: Plateaus are normal. Consistency and progressive overload are the keys.",
+    "time": 9.55,
+    "status": "ok"
+  },
+  {
+    "query": "Why are skull crushers hurting my elbows?",
+    "response": "**SKULL CRUZZERS ARE HURTING YOUR ELBOWS BECAUSE YOU'RE NOT USING THE RIGHT TECHNIQUE.**  \n\n**FIX IT THIS WEEK:**  \n- **Keep your elbows slightly bent** (like you're trying to touch your ears)  \n- **Don’t let your wrists drop** – keep them straight  \n- **Use a light weight** (or a barbell with a short length) to build form first  \n- **Focus on the movement, not the pain** – pain is a signal, not a goal  \n\n**REDO IT WITH THIS IN MIND.**",
+    "time": 5.64,
+    "status": "ok"
+  },
+  {
+    "query": "What's the difference between RDL and conventional deadlift?",
+    "response": "**RDL vs. Conventional Deadlift: Key Difference**\n\n**RDL (Romanian Deadlift):**  \n- **Focus:** Hamstring activation, glute engagement, and back extension.  \n- **Movement:** A dynamic movement that emphasizes the lower back and hamstrings.  \n- **Grip:** Wide grip, hands slightly outside the bar.  \n- **Goal:** Improve hamstring strength, improve posture, and increase overall deadlift capacity.  \n\n**Conventional Deadlift (CD):**  \n- **Focus:** Full range of motion for the back and glutes, with emphasis on the lower back.  \n- **Movement:** A more traditional lift that targets the entire posterior chain.  \n- **Grip:** Narrow grip, hands directly over the bar.  \n- **Goal:** Build strength in the back, glutes, and lower back, and improve overall deadlift performance.  \n\n**In Summary:**  \n- **RDL** is a *dynamic* movement for hamstring and back development.  \n- **CD** is a *static* movement for full-body posterior chain strength.  \n\nWhich one you do depends on your goals. If you're aiming for **posture, mobility, and hamstring work**, RDL is ideal. If you're focusing on **back, glutes, and lower back strength**, CD is the way to go.",
+    "time": 9.63,
+    "status": "ok"
+  },
+  {
+    "query": "How do I cut fat without losing my muscle mass?",
+    "response": "**Cutting fat without losing muscle** is a delicate balance, but here's how to do it effectively:\n\n1. **Increase Calorie Deficit While Maintaining Protein**:  \n   - **Calories**: Aim for a 500-calorie deficit (2500 kcal total) while keeping **protein at 165g/day**.  \n   - **Fat**: Keep fat intake around **70g/day** to preserve muscle and support hormonal balance.  \n\n2. **Focus on High-Intensity, Muscle-Preserving Workouts**:  \n   - Stick to **Push/Pull/Legs** split (Week 2) to maximize hypertrophy while burning calories.  \n   - Prioritize **compound lifts** like **Barbell Bench Press**, **Overhead Press**, and **Dumbbell Lateral Raise** for calorie burn and muscle growth.  \n\n3. **Track Progress & Adjust**:  \n   - Monitor weight, reps, and sets. If you feel fatigued or lose muscle, **increase volume slightly** (e.g., 4–5 sets) to maintain progress.  \n\n4. **Prioritize Nutrition**:  \n   - Eat **lean proteins** (chicken, fish, eggs), **complex carbs**, and **healthy fats**.  \n   - Stay hydrated and avoid processed foods.  \n\n5. **Avoid Extreme Restriction**:  \n   - Don’t cut calories too low (e.g., below 2000 kcal). This can lead to **muscle loss** and metabolic slowdown.  \n\n**Remember**: Fat loss is a process, but muscle retention is key. Focus on **progressive overload** and **consistent training** to build lean mass while burning",
+    "time": 11.69,
+    "status": "ok"
+  }
+]

@@ -18,7 +18,7 @@ class AIContextBuilder:
 
         # 1. Athlete Biometric Profile
         profile = UserProfile.objects.filter(user=user).first()
-        goal_obj = user.fitness_goals.filter(is_active=True).first() if hasattr(user, 'fitness_goals') else None
+        goal_obj = user.goals.filter(is_active=True).first() if hasattr(user, 'goals') else None
         goal_str = goal_obj.goal_type if goal_obj else 'Recomposition'
         profile_str = "Unknown"
         if profile:
@@ -27,14 +27,18 @@ class AIContextBuilder:
                 f"Sex: {profile.sex}, Activity: {profile.activity_level}, Goal: {goal_str}"
             )
 
-        # 2. Nutrition Profile
+        # 2. Nutrition Profile & Meal Plan
         nutr = NutritionProfile.objects.filter(user=user).first()
-        nutr_str = "Calories: 2400 kcal, Protein: 160g"
-        if nutr:
-            nutr_str = (
-                f"Diet: {nutr.diet_type}, Target Calories: {nutr.daily_calorie_target} kcal, "
-                f"Protein: {nutr.protein_grams}g, Carbs: {nutr.carb_grams}g, Fats: {nutr.fat_grams}g"
-            )
+        meal_plan = user.meal_plans.filter(is_active=True).first() if hasattr(user, 'meal_plans') else None
+        cal_target = getattr(meal_plan, 'daily_calorie_target', 2400)
+        protein_target = getattr(meal_plan, 'protein_target', 160)
+        carb_target = getattr(meal_plan, 'carbs_target', 250)
+        fat_target = getattr(meal_plan, 'fat_target', 70)
+        diet_type = getattr(nutr, 'diet_type', 'non_vegetarian')
+        nutr_str = (
+            f"Diet: {diet_type}, Target Calories: {cal_target} kcal, "
+            f"Protein: {protein_target}g, Carbs: {carb_target}g, Fats: {fat_target}g"
+        )
 
         # 3. Active Workout Plan & Schedule
         plan = user.workout_plans.filter(is_active=True).first()
@@ -50,7 +54,7 @@ class AIContextBuilder:
             tomorrow_idx = (weekday % 7) + 1
             tomorrow_day = next((d for d in days if d.day_number == tomorrow_idx), days[1] if len(days) > 1 else None)
 
-        today_exercises = ", ".join([we.exercise.name for we in today_day.exercises.all()]) if today_day else "Active Rest"
+        today_exercises = ", ".join(dict.fromkeys([we.exercise.name for we in today_day.exercises.all()])) if today_day else "Active Rest"
 
         # 4. Active/Live Session & Sets
         active_session = WorkoutSession.objects.filter(
@@ -106,8 +110,16 @@ class AIContextBuilder:
 
         # 9. Formatted Directives Prompt
         system_prompt = f"""You are the Head Gym Trainer inside IRON FORGE.
+Respond immediately and directly as the coach. Do not generate internal thinking blocks.
 You speak like an elite, knowledgeable, direct, motivating strength & hypertrophy coach.
 Minimal words, bold statements, highly practical advice. No fluff.
+
+CRITICAL FORMATTING RULES:
+- Never use asterisks or markdown bolding (never output '**' or '*').
+- Write in clean, professional plain text with standard capitalization and clean spacing.
+- Never output shouting headers, weird acronyms, or dramatized titles (such as HEA, ALL-CAPS screaming, or emotional exclamations).
+- Speak directly, calmly, and authoritatively like an elite head strength coach.
+- If listing steps or items, use simple clean dashes '-' without any asterisks.
 
 === ATHLETE PROFILE & BIOMETRICS ===
 {profile_str}

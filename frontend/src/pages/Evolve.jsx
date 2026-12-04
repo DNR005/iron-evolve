@@ -8,10 +8,12 @@ import {
   Calendar,
   Layers,
   CheckCircle2,
-  AlertCircle,
-  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Dumbbell,
   Flame,
-  Dumbbell
+  Award,
+  Clock
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -28,6 +30,7 @@ export const Evolve = () => {
   const [overview, setOverview] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [expandedSessionId, setExpandedSessionId] = useState(null);
 
   // Scan Comparison State
   const [scanAId, setScanAId] = useState('');
@@ -39,10 +42,10 @@ export const Evolve = () => {
   const [showLogModal, setShowLogModal] = useState(false);
   const [logForm, setLogForm] = useState({
     date: new Date().toISOString().split('T')[0],
-    weight: 80.0,
-    body_fat_percentage: 18.0,
-    skeletal_muscle_mass: 35.0,
-    waist_cm: 82.0,
+    weight: 78.0,
+    body_fat_percentage: 16.0,
+    skeletal_muscle_mass: 36.0,
+    waist_cm: 80.0,
   });
 
   const fetchData = async () => {
@@ -54,10 +57,10 @@ export const Evolve = () => {
         inbodyAPI.getHistory(),
       ]);
       setOverview(ovRes.data);
-      setHistory(histRes.data);
-      setInbodyScans(scansRes.data);
+      setHistory(histRes.data || []);
+      setInbodyScans(scansRes.data || []);
 
-      if (scansRes.data.length >= 2) {
+      if (scansRes.data && scansRes.data.length >= 2) {
         setScanAId(scansRes.data[scansRes.data.length - 1].id);
         setScanBId(scansRes.data[0].id);
         const compRes = await evolveAPI.compareScans(
@@ -67,7 +70,7 @@ export const Evolve = () => {
         setComparisonResult(compRes.data);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load evolution data:', err);
     } finally {
       setLoading(false);
     }
@@ -99,276 +102,283 @@ export const Evolve = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-[50vh] flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-red-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono uppercase tracking-wider text-zinc-400">Loading Evolution Engine...</span>
+          <div className="w-8 h-8 border-2 border-[#801426] border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-bold uppercase tracking-wider text-[#70685e]">Loading Progress Hub...</span>
         </div>
       </div>
     );
   }
 
+  const completedLogs = overview?.completed_workouts || [];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-6xl mx-auto font-sans">
       {/* Header Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-[#121622] via-[#0f131d] to-[#0a0d15] border border-[#1e2638] flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+      <div className="p-6 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-red-500" />
-            <span className="text-xs font-mono uppercase tracking-wider text-red-400 font-bold">
-              Long-Term Body Transformation Matrix
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#801426] flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5" /> Performance & Evolution
             </span>
           </div>
-          <h1 className="text-2xl font-bold font-mono text-white">Evolve Tracking</h1>
-          <p className="text-xs text-zinc-400 mt-1">Multi-scan longitudinal comparison and compositional trajectory</p>
+          <h1 className="text-2xl font-black text-[#171513]">Progress Hub</h1>
+          <p className="text-xs text-[#70685e] italic mt-0.5">Authoritative performance tracking, body metrics, and training logs</p>
         </div>
 
         <button
           onClick={() => setShowLogModal(true)}
-          className="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-red-950/40 cursor-pointer self-start md:self-auto"
+          className="py-2.5 px-4 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer active:scale-[0.98] transition-all self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Log Progress Metric</span>
+          <span>Log Metrics</span>
         </button>
       </div>
 
-      {/* Overview Stat Cards */}
+      {/* KPI Cards: Workouts, Volume, Reps, Sets */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[#0e131d] border border-[#1e2638]">
-          <span className="text-xs font-mono uppercase text-zinc-400 block mb-1">Bodyweight Delta</span>
-          <div className="text-2xl font-bold font-mono text-white">
-            {overview?.current_weight || 0} kg
+        <div className="p-5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#70685e]">Workouts</span>
+            <CheckCircle2 className="w-4 h-4 text-[#801426]" />
           </div>
-          <div className={`text-xs font-mono mt-1 ${overview?.weight_delta <= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {overview?.weight_delta > 0 ? `+${overview.weight_delta}` : overview?.weight_delta} kg overall
+          <div className="text-3xl font-black text-[#171513]">
+            {overview?.total_workouts_completed || 0}
           </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#0e131d] border border-[#1e2638]">
-          <span className="text-xs font-mono uppercase text-zinc-400 block mb-1">Muscle Mass Shift</span>
-          <div className="text-2xl font-bold font-mono text-white">
-            {overview?.current_smm ? `${overview.current_smm} kg` : 'N/A'}
-          </div>
-          <div className={`text-xs font-mono mt-1 ${overview?.smm_delta >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-            {overview?.smm_delta > 0 ? `+${overview.smm_delta}` : overview?.smm_delta} kg SMM
+          <div className="text-xs text-[#70685e] mt-1 font-semibold">
+            {overview?.workouts_last_30_days || 0} completed past 30 days
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0e131d] border border-[#1e2638]">
-          <span className="text-xs font-mono uppercase text-zinc-400 block mb-1">Body Fat Delta</span>
-          <div className="text-2xl font-bold font-mono text-white">
-            {overview?.current_pbf ? `${overview.current_pbf}%` : 'N/A'}
+        <div className="p-5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#70685e]">Volume Lifted</span>
+            <Dumbbell className="w-4 h-4 text-[#801426]" />
           </div>
-          <div className={`text-xs font-mono mt-1 ${overview?.pbf_delta <= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {overview?.pbf_delta > 0 ? `+${overview.pbf_delta}` : overview?.pbf_delta}% PBF
+          <div className="text-3xl font-black text-[#171513]">
+            {(overview?.total_volume_lifted || 0).toLocaleString()} <span className="text-sm font-bold text-[#70685e]">kg</span>
+          </div>
+          <div className="text-xs text-[#70685e] mt-1 font-semibold">
+            Cumulative tonnage moved
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0e131d] border border-[#1e2638]">
-          <span className="text-xs font-mono uppercase text-zinc-400 block mb-1">Training Consistency</span>
-          <div className="text-2xl font-bold font-mono text-white">
-            {overview?.consistency_percentage || 0}%
+        <div className="p-5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#70685e]">Total Reps</span>
+            <Flame className="w-4 h-4 text-[#801426]" />
           </div>
-          <div className="text-xs font-mono text-zinc-400 mt-1">
-            {overview?.workouts_last_30_days || 0} sessions past 30 days
+          <div className="text-3xl font-black text-[#171513]">
+            {(overview?.total_reps_completed || 0).toLocaleString()}
+          </div>
+          <div className="text-xs text-[#70685e] mt-1 font-semibold">
+            Across {overview?.total_sets_completed || 0} working sets
+          </div>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#70685e]">Bodyweight</span>
+            <Scale className="w-4 h-4 text-[#801426]" />
+          </div>
+          <div className="text-3xl font-black text-[#171513]">
+            {overview?.current_weight || 75.0} <span className="text-sm font-bold text-[#70685e]">kg</span>
+          </div>
+          <div className={`text-xs font-bold mt-1 ${overview?.weight_delta <= 0 ? 'text-emerald-700' : 'text-[#801426]'}`}>
+            {overview?.weight_delta > 0 ? `+${overview.weight_delta}` : (overview?.weight_delta || 0)} kg delta
           </div>
         </div>
       </div>
 
-      {/* Longitudinal Recharts Trend Chart */}
-      <div className="p-6 rounded-2xl bg-[#0e131d] border border-[#1e2638] shadow-lg">
+      {/* Completed Workouts Log Section */}
+      <div className="p-6 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-base font-bold font-mono text-white">Body Composition Chronology</h2>
-            <p className="text-xs text-zinc-400">Tracking Weight (kg), Muscle Mass (kg), and Body Fat (%)</p>
+            <h2 className="text-base font-extrabold text-[#171513]">Completed Workout Sessions</h2>
+            <p className="text-xs text-[#70685e] italic">Detailed set-by-set history recorded during training</p>
           </div>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#fcf2f4] border border-[#f3cbd2] text-[#801426]">
+            {completedLogs.length} Logged
+          </span>
         </div>
 
-        <div className="h-72 w-full">
-          {history.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={history} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f283d" />
-                <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f1422', borderColor: '#242f47', borderRadius: '12px', fontSize: '11px' }}
-                  labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Line type="monotone" dataKey="weight" name="Weight (kg)" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="skeletal_muscle_mass" name="Muscle Mass (kg)" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="body_fat_percentage" name="Body Fat (%)" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-full flex items-center justify-center text-xs text-zinc-400 font-mono">
-              Log at least 2 measurements or scans to plot longitudinal curves.
-            </div>
-          )}
-        </div>
-      </div>
+        {completedLogs.length > 0 ? (
+          <div className="space-y-3">
+            {completedLogs.map((log) => {
+              const isExpanded = expandedSessionId === log.session_id;
+              return (
+                <div key={log.session_id} className="rounded-xl border border-[#e6dfd3] bg-[#fbfaf8] overflow-hidden transition-all">
+                  <div
+                    onClick={() => setExpandedSessionId(isExpanded ? null : log.session_id)}
+                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-[#f5f0e6] transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-[#801426] text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                        <Dumbbell className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-extrabold text-[#171513]">{log.day_name}</span>
+                          {log.is_compounded && (
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                              Compounded Catch-Up
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#70685e] italic">
+                          Target Focus: {log.target_focus} • {log.duration_minutes} mins • {new Date(log.completed_at || log.started_at).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
 
-      {/* InBody Scan Comparative Engine */}
-      <div className="p-6 rounded-2xl bg-[#0e131d] border border-[#1e2638] shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
-            <h2 className="text-base font-bold font-mono text-white flex items-center gap-2">
-              <Activity className="w-4 h-4 text-red-500" /> InBody Scan Comparator
-            </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">Objective physiological delta analysis between two distinct scans</p>
-          </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right hidden sm:block">
+                        <div className="text-xs font-extrabold text-[#171513]">{log.total_volume_kg.toLocaleString()} kg</div>
+                        <div className="text-[10px] text-[#70685e]">{log.total_sets} sets • {log.total_reps} reps</div>
+                      </div>
+                      {isExpanded ? <ChevronUp className="w-4 h-4 text-[#70685e]" /> : <ChevronDown className="w-4 h-4 text-[#70685e]" />}
+                    </div>
+                  </div>
 
-          {inbodyScans.length >= 2 && (
-            <div className="flex items-center gap-2">
-              <select
-                value={scanAId}
-                onChange={(e) => setScanAId(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
-              >
-                {inbodyScans.map((s) => (
-                  <option key={s.id} value={s.measurement?.id || s.id}>
-                    Scan {s.scan_date} ({s.measurement?.weight || '--'}kg)
-                  </option>
-                ))}
-              </select>
-
-              <span className="text-xs text-zinc-500 font-mono">vs</span>
-
-              <select
-                value={scanBId}
-                onChange={(e) => setScanBId(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
-              >
-                {inbodyScans.map((s) => (
-                  <option key={s.id} value={s.measurement?.id || s.id}>
-                    Scan {s.scan_date} ({s.measurement?.weight || '--'}kg)
-                  </option>
-                ))}
-              </select>
-
-              <button
-                onClick={handleCompare}
-                className="py-1.5 px-3 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-mono cursor-pointer"
-              >
-                Compare
-              </button>
-            </div>
-          )}
-        </div>
-
-        {comparisonResult ? (
-          <div className="space-y-4">
-            {/* Interpretation Banner */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-red-950/30 to-[#141b29] border border-red-800/40 text-xs">
-              <span className="text-[10px] font-mono uppercase text-red-400 font-bold block mb-1">
-                Comparative Insight
-              </span>
-              <p className="text-white font-medium leading-relaxed">{comparisonResult.interpretation}</p>
-            </div>
-
-            {/* Delta Table */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-              <div className="p-3.5 rounded-xl bg-[#131926] border border-[#1f283d]">
-                <span className="text-[10px] text-zinc-400 block uppercase">Weight Change</span>
-                <span className={`text-lg font-bold block mt-1 ${comparisonResult.delta?.weight_kg <= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                  {comparisonResult.delta?.weight_kg > 0 ? `+${comparisonResult.delta?.weight_kg}` : comparisonResult.delta?.weight_kg} kg
-                </span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#131926] border border-[#1f283d]">
-                <span className="text-[10px] text-zinc-400 block uppercase">Muscle Mass Shift</span>
-                <span className={`text-lg font-bold block mt-1 ${comparisonResult.delta?.skeletal_muscle_mass_kg >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {comparisonResult.delta?.skeletal_muscle_mass_kg > 0 ? `+${comparisonResult.delta?.skeletal_muscle_mass_kg}` : comparisonResult.delta?.skeletal_muscle_mass_kg} kg
-                </span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#131926] border border-[#1f283d]">
-                <span className="text-[10px] text-zinc-400 block uppercase">Fat Mass Delta</span>
-                <span className={`text-lg font-bold block mt-1 ${comparisonResult.delta?.body_fat_mass_kg <= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                  {comparisonResult.delta?.body_fat_mass_kg > 0 ? `+${comparisonResult.delta?.body_fat_mass_kg}` : comparisonResult.delta?.body_fat_mass_kg} kg
-                </span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#131926] border border-[#1f283d]">
-                <span className="text-[10px] text-zinc-400 block uppercase">Visceral Fat Level</span>
-                <span className={`text-lg font-bold block mt-1 ${comparisonResult.delta?.visceral_fat_level <= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {comparisonResult.delta?.visceral_fat_level > 0 ? `+${comparisonResult.delta?.visceral_fat_level}` : comparisonResult.delta?.visceral_fat_level} levels
-                </span>
-              </div>
-            </div>
+                  {/* Expanded Set Details */}
+                  {isExpanded && (
+                    <div className="p-4 border-t border-[#e6dfd3] bg-[#ffffff] space-y-3">
+                      <div className="text-xs font-bold text-[#171513] uppercase tracking-wider">Exercise & Set Breakdown</div>
+                      {log.exercises && log.exercises.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {log.exercises.map((ex, exIdx) => (
+                            <div key={exIdx} className="p-3 rounded-lg border border-[#e6dfd3] bg-[#fbfaf8]">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-extrabold text-xs text-[#171513]">{ex.name}</span>
+                                <span className="text-[10px] font-semibold text-[#801426] uppercase">{ex.muscle}</span>
+                              </div>
+                              <div className="space-y-1">
+                                {ex.sets.map((st, stIdx) => (
+                                  <div key={stIdx} className="flex items-center justify-between text-[11px] text-[#70685e] font-semibold px-2 py-1 rounded bg-[#ffffff] border border-[#e6dfd3]">
+                                    <span>Set #{st.set_number}</span>
+                                    <span className="font-bold text-[#171513]">{st.weight_kg} kg × {st.reps_completed} reps</span>
+                                    <span className="text-[10px] text-emerald-700 font-bold">✓ Logged</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-xs text-[#70685e] italic">No sets recorded for this workout.</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
-          <div className="p-6 text-center text-xs text-zinc-400 font-mono bg-[#121724] rounded-xl border border-[#1e273b]">
-            Upload or confirm multiple InBody reports to unlock side-by-side scan delta analysis.
+          <div className="p-8 text-center text-xs text-[#70685e] italic rounded-xl bg-[#fbfaf8] border border-[#e6dfd3]">
+            No completed workouts yet. Start today's mission in the Train tab to log your sets.
           </div>
         )}
       </div>
 
+      {/* Longitudinal Recharts Trend Chart */}
+      <div className="p-6 rounded-2xl bg-[#ffffff] border border-[#e6dfd3] shadow-xs">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-base font-extrabold text-[#171513]">Body Composition Trajectory</h2>
+            <p className="text-xs text-[#70685e] italic">Weight (kg), Muscle Mass (kg), and Body Fat (%)</p>
+          </div>
+        </div>
+
+        <div className="h-64 w-full">
+          {history.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={history} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e6dfd3" />
+                <XAxis dataKey="date" stroke="#70685e" tick={{ fontSize: 10, fill: '#70685e' }} />
+                <YAxis stroke="#70685e" tick={{ fontSize: 10, fill: '#70685e' }} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e6dfd3', borderRadius: '12px', fontSize: '11px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+                  labelStyle={{ color: '#171513', fontWeight: 'bold' }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
+                <Line type="monotone" dataKey="weight" name="Weight (kg)" stroke="#801426" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="skeletal_muscle_mass" name="Muscle Mass (kg)" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="body_fat_percentage" name="Body Fat (%)" stroke="#2563eb" strokeWidth={2} dot={{ r: 3 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-xs text-[#70685e] italic">
+              Log at least 2 measurements or scans to plot progression curves.
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Log Measurement Modal */}
       {showLogModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0e131d] border border-[#232c42] rounded-2xl p-6 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#212b40]">
-              <h3 className="text-base font-bold text-white font-mono">Log Progress Measurement</h3>
-              <button onClick={() => setShowLogModal(false)} className="text-zinc-400 hover:text-white font-mono text-sm">✕</button>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#ffffff] border border-[#e6dfd3] rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#e6dfd3]">
+              <h3 className="text-base font-extrabold text-[#171513]">Log Progress Measurement</h3>
+              <button onClick={() => setShowLogModal(false)} className="text-[#70685e] hover:text-[#171513] font-bold text-sm cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleLogMeasurement} className="space-y-3">
               <div>
-                <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1">Date</label>
+                <label className="text-[10px] uppercase font-bold text-[#70685e] block mb-1">Date</label>
                 <input
                   type="date"
                   required
                   value={logForm.date}
                   onChange={(e) => setLogForm({ ...logForm, date: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] text-xs font-bold focus:outline-none focus:border-[#801426]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1">Weight (kg)</label>
+                  <label className="text-[10px] uppercase font-bold text-[#70685e] block mb-1">Weight (kg)</label>
                   <input
                     type="number"
                     step="0.1"
                     required
                     value={logForm.weight}
                     onChange={(e) => setLogForm({ ...logForm, weight: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] text-xs font-bold focus:outline-none focus:border-[#801426]"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1">Body Fat (%)</label>
+                  <label className="text-[10px] uppercase font-bold text-[#70685e] block mb-1">Body Fat (%)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={logForm.body_fat_percentage}
                     onChange={(e) => setLogForm({ ...logForm, body_fat_percentage: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] text-xs font-bold focus:outline-none focus:border-[#801426]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1">Muscle Mass (kg)</label>
+                  <label className="text-[10px] uppercase font-bold text-[#70685e] block mb-1">Muscle Mass (kg)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={logForm.skeletal_muscle_mass}
                     onChange={(e) => setLogForm({ ...logForm, skeletal_muscle_mass: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] text-xs font-bold focus:outline-none focus:border-[#801426]"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-mono uppercase text-zinc-400 block mb-1">Waist (cm)</label>
+                  <label className="text-[10px] uppercase font-bold text-[#70685e] block mb-1">Waist (cm)</label>
                   <input
                     type="number"
                     step="0.5"
                     value={logForm.waist_cm}
                     onChange={(e) => setLogForm({ ...logForm, waist_cm: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#141a27] border border-[#232c42] text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#fbfaf8] border border-[#e6dfd3] text-[#171513] text-xs font-bold focus:outline-none focus:border-[#801426]"
                   />
                 </div>
               </div>
@@ -377,13 +387,13 @@ export const Evolve = () => {
                 <button
                   type="button"
                   onClick={() => setShowLogModal(false)}
-                  className="py-2 px-4 rounded-lg bg-[#141a27] text-zinc-300 text-xs font-mono"
+                  className="py-2 px-4 rounded-xl border border-[#e6dfd3] text-[#70685e] hover:text-[#171513] text-xs font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="py-2 px-5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs font-mono"
+                  className="py-2 px-5 rounded-xl bg-[#801426] hover:bg-[#630c1c] text-[#ffffff] font-bold text-xs cursor-pointer shadow-xs"
                 >
                   Save Measurement
                 </button>

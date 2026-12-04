@@ -218,14 +218,17 @@ def generate_personalized_workout_plan(user, split_type='ppl', week_number=1):
         )
 
         order = 1
-        for offset, muscle in enumerate(tpl["muscles"]):
+        muscle_counts = {}
+        for muscle in tpl["muscles"]:
+            count = muscle_counts.get(muscle, 0)
             exercise = select_exercise_for_week(
                 muscle=muscle,
                 week=week_number,
                 equipment=equipment,
                 limitations=limitations,
-                index_offset=offset
+                index_offset=count
             )
+            muscle_counts[muscle] = count + 1
             if exercise:
                 is_compound = (exercise.category == 'compound')
                 WorkoutExercise.objects.create(
