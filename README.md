@@ -6,6 +6,42 @@ IRON FORGE is a full-stack, real-time fitness intelligence platform built with R
 
 ---
 
+## Application Screenshots
+
+### 1. Live Command Center & Telemetry Dashboard
+Real-time day/date/clock ticker, today's training mission, missed-workout rollover status, and daily calorie, protein, and hydration progress bars.
+
+![IRON FORGE Dashboard](docs/screenshots/02-dashboard.png)
+
+### 2. 7-Day Schedule, Strict Locking & Missed-Workout Rollover
+Structured 6-day training schedule with automatic future-day locking, weekly adaptation selector, and missed-workout catch-up detection.
+
+![Training Schedule & Day Locking](docs/screenshots/03-training-schedule.png)
+
+### 3. Interactive Biomechanical Workout Avatar & Manual Set Logger
+Real-time animated 2D SVG cybernetic musculature highlighting target & stabilizer muscles across 10 calibrated movements, paired with self-paced set logging and auto-advancement.
+
+![Biomechanical Workout Avatar](docs/screenshots/04-biomechanical-avatar.png)
+
+![Active Set Logging Player](docs/screenshots/04-workout-player.png)
+
+### 4. Progress Hub & Set-by-Set Session Breakdown
+Authoritative aggregates of completed workouts, total tonnage lifted, cumulative reps, and expandable exercise/set logs alongside longitudinal composition tracking.
+
+![Progress Hub & Workout Logs](docs/screenshots/05-progress-hub.png)
+
+### 5. Local Ollama AI Gym Trainer (`qwen3:1.7b`)
+Direct local LLM coaching grounded in live database state with clean, plain-text formatting and instant contextual adaptation.
+
+![AI Gym Trainer Chat](docs/screenshots/06-ai-trainer.png)
+
+### 6. Minimalist Authentication
+Clean White, Beige & Burgundy login interface with universal Arial typography.
+
+![IRON FORGE Login](docs/screenshots/01-login.png)
+
+---
+
 ## Minimalist White, Beige & Burgundy Design System
 
 IRON FORGE uses a clean, high-contrast minimalist aesthetic designed for clarity and focus:
